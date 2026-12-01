@@ -3,8 +3,8 @@
  * 모든 치수·색상은 config.js 의 BUILDING 값에서 파생됩니다.
  */
 import * as THREE from 'three';
-import { BUILDING as B } from './config.js?v=20261201e';
-import { Batch, GEO } from './lib.js?v=20261201e';
+import { BUILDING as B } from './config.js?v=20261201f';
+import { Batch, GEO } from './lib.js?v=20261201f';
 
 export function dims() {
   const L = B.bayX * B.baysX, W = B.bayZ * B.baysZ;

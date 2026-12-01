@@ -36,9 +36,9 @@
   <meta name="twitter:description" content="하이테크 플랜트·데이터센터 배관·소방·외조기·덕트·철골·전기·제어·시스템실링·DCC·초순수·폐수·PCW·가스·케미컬 시공과 품질 검사." />
   <meta name="twitter:image" content="https://jundongil-ops.github.io/hq-landing/assets/og-image-v2.png" />
 
-  <link rel="icon" type="image/svg+xml" href="assets/ci/hq-emblem.svg?v=20261201e" />
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261201e" />
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261201e" />
+  <link rel="icon" type="image/svg+xml" href="assets/ci/hq-emblem.svg?v=20261201f" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261201f" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261201f" />
 
   <!-- 구조화 데이터 (검색 결과 회사 정보) -->
   <script type="application/ld+json">
@@ -48,7 +48,7 @@
     "name": "주식회사 에이치큐",
     "alternateName": ["HQ Co., Ltd.", "HQ", "High Quality"],
     "url": "https://jundongil-ops.github.io/hq-landing/",
-    "logo": "https://jundongil-ops.github.io/hq-landing/assets/ci/hq-ci-transparent.png?v=20261201e",
+    "logo": "https://jundongil-ops.github.io/hq-landing/assets/ci/hq-ci-transparent.png?v=20261201f",
     "image": "https://jundongil-ops.github.io/hq-landing/assets/og-image-v2.png",
     "slogan": "High-Quality of Hi-Tech, all partner all win-win",
     "description": "하이테크 플랜트·데이터센터의 배관·소방·외조기(HVAC)·덕트·철골·전기·제어·시스템실링·DCC·초순수·폐수·PCW·가스·케미컬 시공 및 품질 검사",
@@ -71,12 +71,12 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="css/style.css?v=20261201e" />
+  <link rel="stylesheet" href="css/style.css?v=20261201f" />
   <!-- three.js 는 vendor/ 에 로컬 포함(오프라인·CDN 장애 대비). CDN 사용 시 아래 주석 참고 -->
   <script type="importmap">
   {
     "imports": {
-      "three": "./vendor/three.module.min.js?v=20261201e"
+      "three": "./vendor/three.module.min.js?v=20261201f"
     }
   }
   </script>
@@ -120,7 +120,15 @@
     var L = document.getElementById('loader'), B = document.body;
     B.classList.add('loading');
     var qs = location.search;
-    if ('scrollRestoration' in history && qs.indexOf('p=') < 0 && !location.hash) { history.scrollRestoration = 'manual'; window.scrollTo(0, 0); }
+    // 항상 히어로(첫 장면)에서 시작: 스크롤 복원·#contact 같은 해시로 끝 장면에서 열리는 것 방지 (?p= 검수용 딥링크만 예외)
+    var deep = qs.indexOf('p=') >= 0;
+    if (!deep) {
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+      window.scrollTo(0, 0);
+      addEventListener('load', function () { window.scrollTo(0, 0); });
+      addEventListener('pageshow', function (e) { if (e.persisted) window.scrollTo(0, 0); });
+    }
     var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     var hold = qs.indexOf('loaderhold') >= 0, t0 = performance.now(), MIN = 1900;
     var $ = function (id) { return document.getElementById(id); };
@@ -177,7 +185,7 @@
         bg.style.webkitMaskImage = bg.style.maskImage = m;
       }
       if (t >= 760) B.classList.remove('loading');
-      if (t >= 1450) { L.classList.add('done'); return true; }
+      if (t >= 1450) { finish(); return true; }
       return false;
     }
     function loop() {
@@ -193,19 +201,24 @@
     }
     function start() {
       if (exitT >= 0) return; setP(1);
-      if (reduce) { L.classList.add('done'); B.classList.remove('loading'); ended = true; return; }
+      if (reduce) { finish(); ended = true; return; }
       L.classList.add('ld-exit'); exitT = performance.now();
     }
+    function finish() { // 실패 대비: 로더 강제 종료 + 히어로 표시
+      L.classList.add('done'); B.classList.remove('loading');
+      if (!deep) { window.scrollTo(0, 0); var h = document.getElementById('hero'); if (h) h.classList.remove('is-hidden'); }
+    }
+    if (!hold) setTimeout(function () { if (!L.classList.contains('done')) { cancelAnimationFrame(raf); finish(); } }, 9000);
     loop();
     window.__hqLoader = { set: setP, exit: start, seek: function (ms) { cancelAnimationFrame(raf); exitT = 0; setP(1); L.classList.add('ld-exit'); renderExit(ms); } };
-    window.__hqLoaderDone = function () { ready = true; if (reduce && !hold) start(); };
+    window.__hqLoaderDone = function () { ready = true; if (reduce && !hold) start(); if (!hold) setTimeout(function () { if (!L.classList.contains('done')) { cancelAnimationFrame(raf); finish(); } }, 5000); };
   })();
   </script>
 
   <!-- 헤더 -->
   <header id="header">
     <a class="brand" href="#top" aria-label="주식회사 에이치큐 High Quality 홈">
-      <img class="brand-emblem" src="assets/ci/hq-emblem.svg?v=20261201e" alt="HQ" width="66" height="33" />
+      <img class="brand-emblem" src="assets/ci/hq-emblem.svg?v=20261201f" alt="HQ" width="66" height="33" />
       <span class="brand-word">High Quality</span>
     </a>
     <div class="hud">
@@ -331,6 +344,6 @@
   </main>
 
   <noscript><p class="noscript">이 페이지의 3D 스토리는 JavaScript가 필요합니다.</p></noscript>
-  <script type="module" src="js/main.js?v=20261201e"></script>
+  <script type="module" src="js/main.js?v=20261201f"></script>
 </body>
 </html>

@@ -2,14 +2,14 @@
  * main.js — 렌더러/씬/루프, 스크롤 진행률 매핑, 레이어 가시성, 유체·탱크·순환 연출, 야간(X-ray) 무드, UX 제어
  */
 import * as THREE from 'three';
-import { BUILDING, STAGES, CAMERA_KEYS, QUALITY } from './config.js?v=20261201e';
-import { LayerSet, smooth, clamp01, setAOLevels } from './lib.js?v=20261201e';
-import { buildGround, buildStructure, buildArch, dims } from './building.js?v=20261201e';
-import { buildElectrical, buildFire, buildControl, buildHVAC, buildPiping, buildDucts, buildUtilities, buildMainPipe, buildTank, buildFluid, buildCeiling, buildDCC, buildLineMarkers, buildPump } from './systems.js?v=20261201e';
-import { buildFlowNetwork } from './flow.js?v=20261201e';
-import { buildLiveNetwork } from './live.js?v=20261201e';
-import { CameraRig } from './camera.js?v=20261201e';
-import { UI, loadCI, stageIndexAt } from './ui.js?v=20261201e';
+import { BUILDING, STAGES, CAMERA_KEYS, QUALITY } from './config.js?v=20261201f';
+import { LayerSet, smooth, clamp01, setAOLevels } from './lib.js?v=20261201f';
+import { buildGround, buildStructure, buildArch, dims } from './building.js?v=20261201f';
+import { buildElectrical, buildFire, buildControl, buildHVAC, buildPiping, buildDucts, buildUtilities, buildMainPipe, buildTank, buildFluid, buildCeiling, buildDCC, buildLineMarkers, buildPump } from './systems.js?v=20261201f';
+import { buildFlowNetwork } from './flow.js?v=20261201f';
+import { buildLiveNetwork } from './live.js?v=20261201f';
+import { CameraRig } from './camera.js?v=20261201f';
+import { UI, loadCI, stageIndexAt } from './ui.js?v=20261201f';
 
 const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
 const isMobile = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;

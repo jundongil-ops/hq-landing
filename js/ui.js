@@ -2,7 +2,7 @@
  * ui.js — HTML 오버레이: 진행률, 단계 카드/도트/메뉴, 인스펙터 콜아웃(3D 앵커 + 리더 라인), CI 로딩
  */
 import * as THREE from 'three';
-import { STAGES, BRAND, TRADE_COLORS } from './config.js?v=20261201e';
+import { STAGES, BRAND, TRADE_COLORS } from './config.js?v=20261201f';
 
 /* ───────── 검사 콜아웃 데이터 (토크·기준값은 예시이며 실제 설계 사양으로 교체) ───────── */
 export const CALLOUTS = {
