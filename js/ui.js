@@ -212,10 +212,10 @@ export class UI {
     const s = STAGES[si];
     if (si !== this.stage) {
       this.stage = si;
-      el.num.textContent = `${String(si + 1).padStart(2, '0')} / ${STAGES.length}`;
+      el.num.textContent = '';
       el.group.textContent = s.group;
       el.ko.textContent = s.ko; el.en.textContent = s.en; el.desc.textContent = s.desc;
-      el.hudStage.textContent = `${s.ko} · ${s.en}`;
+      el.hudStage.textContent = s.card === false ? '' : `${s.ko} · ${s.en}`;
       const tc = s.trade && TRADE_COLORS[s.trade];
       el.card.classList.toggle('trade-tint', !!tc);
       if (tc) el.card.style.setProperty('--trade', tc);
@@ -229,7 +229,7 @@ export class UI {
     const fin = p > 0.975;
     el.finale.classList.toggle('show', fin);
     el.finale.setAttribute('aria-hidden', String(!fin));
-    el.card.classList.toggle('is-hidden', p < 0.028 || fin);
+    el.card.classList.toggle('is-hidden', s.card === false || fin);
 
     // ── 인스펙터 콜아웃
     const ck = s.callout && (p > s.start + 0.006 && p < s.end - 0.004) ? s.callout : null;

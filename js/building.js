@@ -104,7 +104,7 @@ export function buildGround(layers, renderer) {
 export function buildStructure(layers) {
   const { L, W, xs, zs, roof, levels } = dims();
   const C = B.colors;
-  const mSteel = layers.material('steel', { color: 0xffffff, roughness: 0.58, metalness: 0.22, envMapIntensity: 0.38 }); // v1–v3 구조강, SUS 아님
+  const mSteel = layers.material('steel', { color: 0xffffff, roughness: 0.66, metalness: 0.14, envMapIntensity: 0.28 }); // 적갈색 산화철 프라이머
   const mDeck = layers.material('steel', { color: C.deck, opacity: 0.5, roughness: 0.85, metalness: 0.05 }, null, { ao: false });
   const cols = new Batch(GEO.ibeam, mSteel);
   const beams = new Batch(GEO.ibeam, mSteel);

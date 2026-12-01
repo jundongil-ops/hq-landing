@@ -1076,6 +1076,58 @@ function utilPack(layers, key) {
 function utilFinish(layers, pack) {
   layers.add(pack.key, pack.cyl.build({ cast: true }));
   layers.add(pack.key, pack.box.build({ cast: true }));
+  if (pack.pipe) layers.add(pack.key, pack.pipe.build({ cast: false }));
+}
+
+/** 가스 배관 라인별 색 — 결정적 시드로 로드마다 동일, 인접 라인은 다른 색 */
+const GAS_PALETTE = [
+  '#E8A317', '#6C3FCF', '#C23A8A', '#1AA6A0', '#3F5BD6',
+  '#E07A14', '#8E3A9C', '#C9A227', '#A33B6B', '#D4532A',
+  '#5C6BC0', '#00897B', '#C45C2A', '#7B4B9A', '#2E7D9A',
+];
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function gasPicker(trade) {
+  let n = 0, last = -1;
+  const nCol = GAS_PALETTE.length;
+  return () => {
+    let seed = 0x9E3779B9;
+    for (let i = 0; i < trade.length; i++) seed = (Math.imul(seed, 0x85EBCA6B) ^ trade.charCodeAt(i)) >>> 0;
+    seed = (seed ^ Math.imul(n + 1, 0xC2B2AE35)) >>> 0;
+    n += 1;
+    const rng = mulberry32(seed);
+    let idx = Math.floor(rng() * nCol);
+    if (idx === last) idx = (idx + 1 + Math.floor(rng() * (nCol - 1))) % nCol;
+    last = idx;
+    return GAS_PALETTE[idx];
+  };
+}
+
+function upwPipeMat(layers) {
+  return layers.material('upw', {
+    color: 0x8FD6E4,
+    roughness: 0.08,
+    metalness: 0.12,
+    transmission: 0.42,
+    thickness: 0.35,
+    ior: 1.38,
+    attenuationColor: 0x6EC8D8,
+    attenuationDistance: 1.1,
+    transparent: true,
+    opacity: 0.78,
+    side: THREE.DoubleSide,
+    envMapIntensity: 1.3,
+    clearcoat: 1,
+    clearcoatRoughness: 0.06,
+    emissive: 0x163844,
+    emissiveIntensity: 0.18,
+  }, THREE.MeshPhysicalMaterial, { ao: false });
 }
 /** 본관 도장색 + (옵션) 이중관 재킷 슬리브(동일 계열, 약간 굵게) */
 function jacketed(cyl, a, b, r, color, jacket = false) {
@@ -1110,13 +1162,15 @@ export function buildUtilities(layers) {
   /* ── 초순수 (UPW): EP 이중관 + 정제 스키드 ── */
   {
     const U = utilPack(layers, 'upw');
+    U.pipe = new Batch(GEO.cylLo, upwPipeMat(layers));
+    const pipe = U.pipe;
     const z = 10.85, r = 0.09, skidX = 30.2, skidZ = 10.85;
     U.box.box(skidX, 0.1, skidZ, 5.6, 0.2, 3.2, '#6E757D');
     for (let i = 0; i < 4; i++) {
       const x = skidX - 1.8 + i * 1.05;
       U.cyl.trs([x, 1.35, skidZ - 0.7], null, [0.32, 2.2, 0.32], C.sus);
       U.cyl.trs([x, 2.5, skidZ - 0.7], null, [0.34, 0.12, 0.34], C.susBright);
-      jacketed(U.cyl, [x, 2.5, skidZ - 0.7], [x, 2.9, skidZ - 0.7], 0.06, stripe.upw, true);
+      jacketed(pipe, [x, 2.5, skidZ - 0.7], [x, 2.9, skidZ - 0.7], 0.06, stripe.upw, true);
     }
     for (let i = 0; i < 3; i++) {
       const x = skidX - 1.1 + i * 0.7;
@@ -1124,14 +1178,14 @@ export function buildUtilities(layers) {
     }
     U.box.box(skidX + 2.0, 1.15, skidZ + 0.9, 0.7, 1.9, 0.45, '#4A5560');
     U.cyl.member([skidX + 0.4, 0.85, skidZ + 0.2], [skidX + 1.6, 0.85, skidZ + 0.2], 0.18, 0.18, C.sus); // UV
-    runLine(U.cyl, [[skidX - 1.8, 2.9, skidZ - 0.7], [skidX - 1.8, 2.9, z], [x0 + 0.4, 2.9, z]], r, stripe.upw, true);
+    runLine(pipe, [[skidX - 1.8, 2.9, skidZ - 0.7], [skidX - 1.8, 2.9, z], [x0 + 0.4, 2.9, z]], r, stripe.upw, true);
     for (let ti = 1; ti <= 6; ti++) {
       const y = levels[ti] + 3.25;
-      runLine(U.cyl, [[x0 + 0.4, y, z], [x1 - 2, y, z]], r, stripe.upw, true);
-      for (const x of [-26, -8, 6, 22]) runLine(U.cyl, [[x, y, z], [x, y, z - 1.6], [x, levels[ti] + 1.6, z - 1.6]], 0.06, stripe.upw, true);
+      runLine(pipe, [[x0 + 0.4, y, z], [x1 - 2, y, z]], r, stripe.upw, true);
+      for (const x of [-26, -8, 6, 22]) runLine(pipe, [[x, y, z], [x, y, z - 1.6], [x, levels[ti] + 1.6, z - 1.6]], 0.06, stripe.upw, true);
     }
-    runLine(U.cyl, [[x0 + 0.4, 2.9, z], [x0 + 0.4, levels[6] + 3.25, z]], r, stripe.upw, true);
-    runLine(U.cyl, [[skidX, 2.9, z], [skidX, levels[6] + 3.25, z]], r, stripe.upw, true);
+    runLine(pipe, [[x0 + 0.4, 2.9, z], [x0 + 0.4, levels[6] + 3.25, z]], r, stripe.upw, true);
+    runLine(pipe, [[skidX, 2.9, z], [skidX, levels[6] + 3.25, z]], r, stripe.upw, true);
     utilFinish(layers, U);
   }
 
@@ -1187,6 +1241,7 @@ export function buildUtilities(layers) {
   /* ── BULK GAS: 야외 저장조 + 기화기 + 주배관 ── */
   {
     const U = utilPack(layers, 'bulk');
+    const pick = gasPicker('bulk');
     const gx = -38.0;
     for (const [i, gz] of [-4.2, 1.0, 6.2].entries()) {
       U.box.box(gx, 0.1, gz, 3.2, 0.2, 7.2, '#7A8188');
@@ -1194,25 +1249,26 @@ export function buildUtilities(layers) {
       U.cyl.trs([gx, 1.35, gz - 2.3], null, [1.05, 0.5, 1.05], C.sus);
       U.cyl.trs([gx, 1.35, gz + 2.3], null, [1.05, 0.5, 1.05], C.sus);
       for (const s of [-1.3, 1.3]) U.box.box(gx, 0.45, gz + s, 1.5, 0.7, 0.28, C.support);
-      jacketed(U.cyl, [gx, 2.4, gz], [gx + 2.2, 2.4, gz], 0.1, stripe.bulk);
+      jacketed(U.cyl, [gx, 2.4, gz], [gx + 2.2, 2.4, gz], 0.1, pick());
     }
     // 기화기
     U.box.box(gx + 3.4, 0.1, 1.0, 2.0, 0.2, 3.6, '#6E757D');
     for (let k = 0; k < 5; k++) U.box.box(gx + 3.4, 1.5, -0.4 + k * 0.7, 0.12, 2.6, 0.5, C.sus);
-    runLine(U.cyl, [[gx + 2.2, 2.4, -4.2], [gx + 2.2, 2.4, 6.2], [gx + 3.4, 2.4, 6.2], [gx + 3.4, 2.8, 1.0]], 0.12, stripe.bulk);
+    runLine(U.cyl, [[gx + 2.2, 2.4, -4.2], [gx + 2.2, 2.4, 6.2], [gx + 3.4, 2.4, 6.2], [gx + 3.4, 2.8, 1.0]], 0.12, pick());
     // 건물 인입 주배관
-    runLine(U.cyl, [[gx + 3.4, 2.8, 1.0], [-34.2, 2.8, 1.0], [-34.2, 2.8, -13.55], [24, 2.8, -13.55]], 0.14, stripe.bulk);
+    runLine(U.cyl, [[gx + 3.4, 2.8, 1.0], [-34.2, 2.8, 1.0], [-34.2, 2.8, -13.55], [24, 2.8, -13.55]], 0.14, pick());
     for (let ti = 1; ti <= 5; ti++) {
       const y = levels[ti] + 3.55;
-      runLine(U.cyl, [[-34.2, y, -13.55], [18, y, -13.55]], 0.1, stripe.bulk);
+      runLine(U.cyl, [[-34.2, y, -13.55], [18, y, -13.55]], 0.1, pick());
     }
-    runLine(U.cyl, [[-34.2, 2.8, -13.55], [-34.2, levels[5] + 3.55, -13.55]], 0.14, stripe.bulk);
+    runLine(U.cyl, [[-34.2, 2.8, -13.55], [-34.2, levels[5] + 3.55, -13.55]], 0.14, pick());
     utilFinish(layers, U);
   }
 
   /* ── S-GAS: 소구경 튜브 + 가스 캐비닛 ── */
   {
     const U = utilPack(layers, 'sgas');
+    const pick = gasPicker('sgas');
     const z = -13.45, y0 = levels[2], n = 10;
     for (let i = 0; i < n; i++) {
       const x = -8.5 + i * 1.15;
@@ -1220,18 +1276,19 @@ export function buildUtilities(layers) {
       U.box.box(x, y0 + 1.15, z + 0.28, 0.72, 1.7, 0.04, '#1A1D22');
       for (const s of [-0.16, 0.16]) U.cyl.trs([x + s, y0 + 0.85, z], null, [0.12, 1.5, 0.12], C.susBright); // 실린더
       U.cyl.seg([x, y0 + 2.22, z], [x, y0 + 2.55, z], 0.08, C.sus); // 배기 칼라
-      jacketed(U.cyl, [x, y0 + 2.05, z], [x, y0 + 2.7, z], 0.03, stripe.sgas);
+      jacketed(U.cyl, [x, y0 + 2.05, z], [x, y0 + 2.7, z], 0.03, pick());
     }
     const yT = y0 + 2.7;
-    runLine(U.cyl, [[-8.5, yT, z], [8.5, yT, z], [8.5, yT, z + 2.4]], 0.035, stripe.sgas);
-    runLine(U.cyl, [[-8.5, yT, z], [-8.5, levels[5] + 2.2, z], [8.5, levels[5] + 2.2, z]], 0.035, stripe.sgas);
-    for (const x of [-6, 0, 6]) runLine(U.cyl, [[x, yT, z], [x, y0 + 0.6, z + 1.8]], 0.028, stripe.sgas);
+    runLine(U.cyl, [[-8.5, yT, z], [8.5, yT, z], [8.5, yT, z + 2.4]], 0.035, pick());
+    runLine(U.cyl, [[-8.5, yT, z], [-8.5, levels[5] + 2.2, z], [8.5, levels[5] + 2.2, z]], 0.035, pick());
+    for (const x of [-6, 0, 6]) runLine(U.cyl, [[x, yT, z], [x, y0 + 0.6, z + 1.8]], 0.028, pick());
     utilFinish(layers, U);
   }
 
   /* ── 케미컬: 이중관 + CCSS 캐비닛 · 토트 ── */
   {
     const U = utilPack(layers, 'chem');
+    const pick = gasPicker('chem');
     const cx = 18.0, cz = 13.2;
     U.box.box(cx, 0.1, cz, 6.4, 0.2, 3.4, '#6E757D');
     for (const s of [-1.6, 0.0]) {
@@ -1241,13 +1298,13 @@ export function buildUtilities(layers) {
     U.box.box(cx + 2.0, 0.22, cz + 0.7, 2.6, 0.28, 1.6, '#8A9198'); // 방유턱
     for (const s of [-0.6, 0.6]) U.box.box(cx + 2.0 + s, 0.85, cz + 0.7, 0.9, 1.0, 1.1, '#D8DDE2'); // IBC
     U.cyl.trs([cx - 2.6, 1.2, cz + 0.8], null, [0.45, 2.0, 0.45], C.sus); // 데이 탱크
-    runLine(U.cyl, [[cx - 1.6, 2.4, cz - 0.5], [cx - 1.6, 2.4, cz], [cx - 1.6, 2.4, 13.0], [-28, 2.4, 13.0]], 0.08, stripe.chem, true);
+    runLine(U.cyl, [[cx - 1.6, 2.4, cz - 0.5], [cx - 1.6, 2.4, cz], [cx - 1.6, 2.4, 13.0], [-28, 2.4, 13.0]], 0.08, pick(), true);
     for (let ti = 1; ti <= 5; ti++) {
       const y = levels[ti] + 1.7;
-      runLine(U.cyl, [[-28, y, 13.0], [20, y, 13.0]], 0.07, stripe.chem, true);
-      for (const x of [-20, -2, 14]) runLine(U.cyl, [[x, y, 13.0], [x, y, -2.5], [x, levels[ti] + 1.2, -2.5]], 0.055, stripe.chem, true);
+      runLine(U.cyl, [[-28, y, 13.0], [20, y, 13.0]], 0.07, pick(), true);
+      for (const x of [-20, -2, 14]) runLine(U.cyl, [[x, y, 13.0], [x, y, -2.5], [x, levels[ti] + 1.2, -2.5]], 0.055, pick(), true);
     }
-    runLine(U.cyl, [[-28, 2.4, 13.0], [-28, levels[5] + 1.7, 13.0]], 0.08, stripe.chem, true);
+    runLine(U.cyl, [[-28, 2.4, 13.0], [-28, levels[5] + 1.7, 13.0]], 0.08, pick(), true);
     utilFinish(layers, U);
   }
 }
