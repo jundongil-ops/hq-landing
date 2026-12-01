@@ -45,8 +45,8 @@ export function buildFlowNetwork(scene, { mobile = false } = {}) {
   };
 
   // 1) 탱크 → 펌프 → 공급 입상관 (최상층 밴드 높이까지)
-  const py = 0.9, topY = bandY(6);
-  const sPts = [V(T.x, py, T.z + T.r - 0.2), V(T.x, py, L.pumpZ), V(L.riserX, py, L.pumpZ), V(L.riserX, topY, L.pumpZ)];
+  const py = 0.9, ny = (T.skirt ?? 1.1) + 0.25, topY = bandY(6);
+  const sPts = [V(T.x, ny, T.z + T.r), V(T.x, ny, L.pumpZ), V(T.x, py, L.pumpZ), V(L.riserX, py, L.pumpZ), V(L.riserX, topY, L.pumpZ)];
   add(sPts, 0, 0, 0, 0.15);
   const riserBase = (T.r - 0.2 - (L.pumpZ - T.z)) * -1 + (L.riserX - T.x); // 수평 길이(근사)
   const dAt = (y) => Math.abs(riserBase) + (y - py);

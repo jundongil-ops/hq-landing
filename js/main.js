@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { BUILDING, STAGES, CAMERA_KEYS, QUALITY } from './config.js';
 import { LayerSet, smooth, clamp01, setAOLevels } from './lib.js';
 import { buildGround, buildStructure, buildArch } from './building.js';
-import { buildElectrical, buildFire, buildControl, buildHVAC, buildPiping, buildMainPipe, buildTank, buildWorkers, buildFluid, buildCeiling, buildDCC, buildLineMarkers, buildPump } from './systems.js';
+import { buildElectrical, buildFire, buildControl, buildHVAC, buildPiping, buildDucts, buildUtilities, buildMainPipe, buildTank, buildWorkers, buildFluid, buildCeiling, buildDCC, buildLineMarkers, buildPump } from './systems.js';
 import { buildFlowNetwork } from './flow.js';
 import { CameraRig } from './camera.js';
 import { UI, loadCI, stageIndexAt } from './ui.js';
@@ -31,6 +31,24 @@ renderer.shadowMap.autoUpdate = false; // 정적 씬 → 필요할 때만 갱신
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.04, 800);
+const fogDay = new THREE.Color('#E9EBEE'), fogNight = new THREE.Color('#0A1730');
+scene.fog = new THREE.Fog(fogDay.clone(), 180, 560);
+(function paintSUSSky() {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 512;
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 0, 512);
+  grd.addColorStop(0, '#c8ced3'); grd.addColorStop(0.4, '#d6dade'); grd.addColorStop(1, '#eceef0');
+  g.fillStyle = grd; g.fillRect(0, 0, 64, 512);
+  for (let i = 0; i < 500; i++) {
+    const y = Math.random() * 512, l = 155 + Math.random() * 80;
+    g.strokeStyle = `rgba(${l},${l + 2},${l + 4},${0.12 + Math.random() * 0.28})`;
+    g.lineWidth = 0.5 + Math.random() * 1.2;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(64, y + (Math.random() - 0.5) * 2); g.stroke();
+  }
+  const el = document.getElementById('backdrop');
+  if (el) el.style.setProperty('--sus-sky', `url(${c.toDataURL('image/png')})`);
+})();
 
 /* ───────── 환경맵 (데스크톱 고품질): 하늘-지면 그라디언트 구를 PMREM 으로 구움 → 금속/도장 반사 ───────── */
 if (HIGH) {
@@ -38,7 +56,7 @@ if (HIGH) {
   const g = new THREE.SphereGeometry(10, 32, 16);
   const col = [];
   const pos = g.attributes.position;
-  const top = new THREE.Color('#8FB4F0'), hor = new THREE.Color('#F4F7FB'), bot = new THREE.Color('#9AA3AD');
+  const top = new THREE.Color('#D5DADE'), hor = new THREE.Color('#F4F6F8'), bot = new THREE.Color('#C4C8CC');
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i) / 10;
     const c = y > 0 ? hor.clone().lerp(top, Math.pow(y, 0.6)) : hor.clone().lerp(bot, Math.pow(-y, 0.5));
@@ -54,7 +72,7 @@ if (HIGH) {
 }
 
 /* ───────── Lights: 반구광 + 방향광 1개 (그림자는 데스크톱만) ───────── */
-const hemi = new THREE.HemisphereLight(0xF2F6FF, 0x5F6874, HIGH ? 1.05 : 2.2);
+const hemi = new THREE.HemisphereLight(0xF4F6F8, 0x6A7078, HIGH ? 1.05 : 2.2);
 scene.add(hemi);
 const hemiBase = hemi.intensity;
 const sun = new THREE.DirectionalLight(0xFFF6EA, HIGH ? 2.6 : 1.7);
@@ -81,6 +99,8 @@ buildElectrical(layers);
 buildFire(layers);
 buildControl(layers);
 buildHVAC(layers);
+buildDucts(layers);
+buildUtilities(layers);
 buildPiping(layers);
 buildCeiling(layers);
 buildDCC(layers);
@@ -92,7 +112,7 @@ buildWorkers(layers);
 const fluid = buildFluid(layers);
 const net = buildFlowNetwork(scene, { mobile: !HIGH });
 const nightEl = document.getElementById('night');
-const VIS_KEYS = ['steel', 'electrical', 'fire', 'control', 'hvac', 'piping', 'ceiling', 'dcc', 'arch', 'mainPipe', 'fluid', 'net', 'tank', 'workers'];
+const VIS_KEYS = ['steel', 'electrical', 'fire', 'control', 'hvac', 'piping', 'duct', 'ceiling', 'dcc', 'upw', 'waste', 'pcw', 'bulk', 'sgas', 'chem', 'arch', 'mainPipe', 'fluid', 'net', 'tank', 'workers'];
 const vis = Object.fromEntries(VIS_KEYS.map((k) => [k, 1]));
 vis.fluid = 0; vis.net = 0;
 
@@ -185,14 +205,21 @@ function frame() {
 
   // 카메라
   let fov = rig.sample(p, pos, tgt);
+  if (cap?.cam) {
+    pos.set(...cap.cam.pos);
+    tgt.set(...cap.cam.target);
+    if (cap.cam.fov) fov = cap.cam.fov;
+  }
   const aspect = size.w / size.h;
   if (aspect < 1) fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov) / 2) * Math.min(1.75, 1 / aspect * 0.82)));
   // 시네마틱 미세 드리프트 (거리 비례, 일시정지·모션감소 시 정지)
-  if (!mqReduce.matches && !paused) {
+  if (!mqReduce.matches && !paused && !cap?.cam) {
     const d = pos.distanceTo(tgt) * 0.0035;
     pos.x += Math.sin(animTime * 0.31) * d; pos.y += Math.sin(animTime * 0.23 + 1.3) * d * 0.6; pos.z += Math.cos(animTime * 0.27) * d;
   }
   camera.position.copy(pos);
+  if (cap?.cam?.up) camera.up.set(...cap.cam.up);
+  else camera.up.set(0, 1, 0);
   camera.lookAt(tgt);
   if (Math.abs(camera.fov - fov) > 1e-3) { camera.fov = fov; camera.updateProjectionMatrix(); }
 
@@ -214,25 +241,27 @@ function frame() {
   if (useShadows && (changing || lastShadow < 0)) { renderer.shadowMap.needsUpdate = true; lastShadow = 1; }
 
   // 유체: 1번 배관 내부 진입(0.79~) → 기계실 탱크 도달(0.868)
-  const fill = 0.32 * smooth(0.792, 0.826, p) + 0.68 * smooth(0.83, 0.868, p);
+  const fill = 0.32 * smooth(0.81, 0.84, p) + 0.68 * smooth(0.845, 0.878, p);
   fluid.update(animTime, fill, vis.fluid);
-  const level = 0.88 * smooth(0.862, 0.893, p);
-  // 순환: 탱크 → 펌프 → 입상관 → 헤더 → 분기 → 하강관 → 1번 배관 → 탱크 (리빌 후 연속 루프)
-  const reveal = smooth(0.9, 0.95, p);
+  const level = 0.88 * smooth(0.875, 0.905, p);
+  // 순환: 압력용기 → 펌프 → 입상관 → 헤더 → 분기 → 하강관 → 1번 배관 → 압력용기
+  const reveal = smooth(0.91, 0.955, p);
   net.update(animTime, reveal, vis.net);
-  const arrive = smooth(0.862, 0.88, p) * (1 - smooth(0.9, 0.915, p));
-  const loopPulse = smooth(0.905, 0.93, p) * (0.5 + 0.5 * Math.sin(animTime * 2.6));
+  const arrive = smooth(0.875, 0.892, p) * (1 - smooth(0.91, 0.925, p));
+  const loopPulse = smooth(0.915, 0.94, p) * (0.5 + 0.5 * Math.sin(animTime * 2.6));
   const glow = Math.max(arrive * (0.75 + 0.25 * Math.sin(animTime * 4)), loopPulse * 0.85);
   tank.setFill(level, glow);
-  tank.shellMat.emissive.setRGB(0.05, 0.25, 0.4).multiplyScalar(glow);
+  tank.shellMat.emissive.setRGB(0.07, 0.08, 0.1).multiplyScalar(glow * 0.55);
   // 야간(X-ray) 무드: 하늘 → 딥 네이비, 지면·조명 디밍
-  const night = smooth(0.874, 0.912, p);
+  // X-ray 구간만 잠시 디밍하고, 순환·엔딩은 히어로와 같은 SUS 실버로 복귀
+  const night = smooth(0.886, 0.912, p) * (1 - smooth(0.915, 0.938, p));
   if (Math.abs(night - (nightEl._v ?? -1)) > 1e-3) {
     nightEl._v = night;
     nightEl.style.opacity = night.toFixed(3);
     ground.material.color.setScalar(1 - 0.84 * night);
     hemi.intensity = hemiBase * (1 - 0.5 * night);
     sun.intensity = sunBase * (1 - 0.6 * night);
+    scene.fog.color.copy(fogDay).lerp(fogNight, night);
     document.body.classList.toggle('is-night', night > 0.5);
   }
 

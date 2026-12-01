@@ -103,9 +103,96 @@ export class Batch {
 /**
  * 직교 배관 런: 포인트 사이를 원통으로 잇고, 꺾이는 지점에 엘보(구) 추가
  */
-export function pipeRun(pipes, joints, pts, r, color) {
-  for (let i = 0; i < pts.length - 1; i++) pipes.seg(pts[i], pts[i + 1], r, color);
+export function pipeRun(pipes, joints, pts, r, color, bands, stripe) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    pipes.seg(pts[i], pts[i + 1], r, color);
+    if (bands && stripe) addBands(bands, pts[i], pts[i + 1], r, stripe);
+  }
   for (let i = 1; i < pts.length - 1; i++) joints.sphere(pts[i], r * 1.08, color);
+}
+
+/** 배관 식별 밴드 (본관은 SUS, 공종 색은 얇은 밴드로 유지) */
+export function addBands(batch, a, b, r, color, spacing = 7) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  const len = Math.hypot(dx, dy, dz);
+  if (len < 0.3) return;
+  const n = Math.max(1, Math.round(len / spacing));
+  const w = Math.min(0.11, Math.max(0.05, r * 0.65));
+  const hw = w / (2 * len);
+  for (let i = 1; i <= n; i++) {
+    const t = i / (n + 1);
+    batch.seg(
+      [a[0] + dx * (t - hw), a[1] + dy * (t - hw), a[2] + dz * (t - hw)],
+      [a[0] + dx * (t + hw), a[1] + dy * (t + hw), a[2] + dz * (t + hw)],
+      r * 1.11, color,
+    );
+  }
+}
+
+export function canvasTex(draw, size = 256, { wrap = true, colorSpace = true, repeat = [1, 1] } = {}) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  draw(c.getContext('2d'), size);
+  const tex = new THREE.CanvasTexture(c);
+  if (wrap) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; }
+  if (colorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.repeat.set(repeat[0], repeat[1]);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+let _brushed;
+export function makeBrushedSUS(repeat = [2, 8]) {
+  if (_brushed) {
+    const { map, rough } = _brushed;
+    map.repeat.set(repeat[0], repeat[1]);
+    rough.repeat.set(repeat[0], repeat[1]);
+    return _brushed;
+  }
+  const map = canvasTex((g, N) => {
+    g.fillStyle = '#d4d8dc';
+    g.fillRect(0, 0, N, N);
+    for (let i = 0; i < 5200; i++) {
+      const y = Math.random() * N;
+      const l = 155 + Math.random() * 85;
+      g.strokeStyle = `rgba(${l},${l + 2},${l + 4},${0.07 + Math.random() * 0.2})`;
+      g.lineWidth = 0.55 + Math.random() * 1.5;
+      g.beginPath(); g.moveTo(0, y); g.lineTo(N, y + (Math.random() - 0.5) * 1.6); g.stroke();
+    }
+  }, 256, { repeat });
+  const rough = canvasTex((g, N) => {
+    g.fillStyle = '#8c8c8c';
+    g.fillRect(0, 0, N, N);
+    for (let i = 0; i < 2800; i++) {
+      const y = Math.random() * N, l = 70 + Math.random() * 130;
+      g.strokeStyle = `rgb(${l},${l},${l})`;
+      g.lineWidth = 0.7;
+      g.beginPath(); g.moveTo(0, y); g.lineTo(N, y); g.stroke();
+    }
+  }, 256, { colorSpace: false, repeat });
+  _brushed = { map, rough };
+  return _brushed;
+}
+
+export function makeSpangleMap(repeat = [3, 3]) {
+  return canvasTex((g, N) => {
+    g.fillStyle = '#b7bcc2';
+    g.fillRect(0, 0, N, N);
+    for (let i = 0; i < 1000; i++) {
+      const x = Math.random() * N, y = Math.random() * N, s = 3 + Math.random() * 11;
+      const l = 155 + Math.random() * 70;
+      g.fillStyle = `rgba(${l},${l + 3},${l - 2},${0.22 + Math.random() * 0.4})`;
+      g.beginPath();
+      const sides = 6, rot = Math.random() * Math.PI;
+      for (let k = 0; k <= sides; k++) {
+        const a = rot + (k / sides) * Math.PI * 2;
+        const px = x + Math.cos(a) * s, py = y + Math.sin(a) * s * 0.68;
+        k ? g.lineTo(px, py) : g.moveTo(px, py);
+      }
+      g.fill();
+    }
+  }, 256, { repeat });
 }
 
 /**
@@ -133,9 +220,13 @@ export class LayerSet {
   material(key, params = {}, Type = null, opts = {}) {
     const T = Type || this.Std || THREE.MeshLambertMaterial;
     const p = { transparent: true, ...params };
-    if (T === THREE.MeshStandardMaterial) {
+    const isPBR = T !== THREE.MeshLambertMaterial && T !== THREE.MeshBasicMaterial;
+    if (isPBR) {
       p.roughness ??= 0.62; p.metalness ??= 0.12; p.envMapIntensity ??= 0.55;
-    } else { delete p.roughness; delete p.metalness; delete p.envMapIntensity; }
+    } else {
+      delete p.roughness; delete p.metalness; delete p.envMapIntensity;
+      delete p.clearcoat; delete p.clearcoatRoughness; delete p.roughnessMap;
+    }
     if (T === THREE.MeshBasicMaterial) delete p.emissive;
     const m = new T(p);
     m.userData.baseOpacity = params.opacity ?? 1;

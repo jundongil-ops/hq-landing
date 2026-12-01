@@ -4,12 +4,12 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>주식회사 에이치큐(HQ) | 하이테크 플랜트 배관·소방·HVAC·철골·전기·제어 시공</title>
-  <meta name="description" content="주식회사 에이치큐(HQ, High Quality)는 하이테크 산업 플랜트의 배관·소방·외조기(HVAC)·철골·전기·제어·시스템실링·DCC 시공과 품질 검사를 수행합니다. 경기도 평택시 고덕중앙로 290." />
-  <meta name="keywords" content="에이치큐, HQ, High Quality, 하이테크 플랜트, 배관 시공, 소방, 외조기, HVAC, 철골, 전기, 제어, 시스템실링, DCC, 평택, 고덕" />
+  <meta name="description" content="주식회사 에이치큐(HQ, High Quality)는 하이테크 플랜트·데이터센터의 배관·소방·외조기(HVAC)·덕트·철골·전기·제어·시스템실링·DCC·초순수·폐수·PCW·가스·케미컬 시공과 품질 검사를 수행합니다. 경기도 평택시 고덕중앙로 290." />
+  <meta name="keywords" content="에이치큐, HQ, High Quality, 하이테크 플랜트, 데이터센터, 배관 시공, 소방, 외조기, HVAC, 덕트, 철골, 전기, 제어, 시스템실링, DCC, 초순수, 폐수, PCW, BULK GAS, S-GAS, 케미컬, 평택, 고덕" />
   <meta name="robots" content="index, follow" />
   <meta name="author" content="주식회사 에이치큐" />
   <link rel="canonical" href="https://jundongil-ops.github.io/hq-landing/" />
-  <meta name="theme-color" content="#5C88CF" />
+  <meta name="theme-color" content="#C9CED3" />
 
   <!-- ───────── 검색엔진 소유 확인 (사이트 등록 시 아래 주석을 해제하고 발급받은 코드로 교체) ─────────
        네이버 서치어드바이저: https://searchadvisor.naver.com → 사이트 등록 → "HTML 태그" 방식
@@ -23,7 +23,7 @@
   <meta property="og:site_name" content="주식회사 에이치큐 (HQ)" />
   <meta property="og:locale" content="ko_KR" />
   <meta property="og:title" content="주식회사 에이치큐(HQ) — High-Quality of Hi-Tech" />
-  <meta property="og:description" content="하이테크 플랜트 배관·소방·외조기·철골·전기·제어·시스템실링·DCC 시공과 품질 검사. all partner all win-win." />
+  <meta property="og:description" content="하이테크 플랜트·데이터센터 배관·소방·외조기·덕트·철골·전기·제어·시스템실링·DCC·초순수·폐수·PCW·가스·케미컬 시공과 품질 검사. all partner all win-win." />
   <meta property="og:url" content="https://jundongil-ops.github.io/hq-landing/" />
   <meta property="og:image" content="https://jundongil-ops.github.io/hq-landing/assets/og-image.png" />
   <meta property="og:image:width" content="1200" />
@@ -31,7 +31,7 @@
   <meta property="og:image:alt" content="HQ 로고와 하이테크 플랜트 3D 순환 배관망" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="주식회사 에이치큐(HQ) — High-Quality of Hi-Tech" />
-  <meta name="twitter:description" content="하이테크 플랜트 배관·소방·외조기·철골·전기·제어·시스템실링·DCC 시공과 품질 검사." />
+  <meta name="twitter:description" content="하이테크 플랜트·데이터센터 배관·소방·외조기·덕트·철골·전기·제어·시스템실링·DCC·초순수·폐수·PCW·가스·케미컬 시공과 품질 검사." />
   <meta name="twitter:image" content="https://jundongil-ops.github.io/hq-landing/assets/og-image.png" />
 
   <link rel="icon" type="image/svg+xml" href="assets/ci/hq-emblem.svg" />
@@ -49,7 +49,7 @@
     "logo": "https://jundongil-ops.github.io/hq-landing/assets/ci/%EB%B2%95%EC%9D%B8CI.png",
     "image": "https://jundongil-ops.github.io/hq-landing/assets/og-image.png",
     "slogan": "High-Quality of Hi-Tech, all partner all win-win",
-    "description": "하이테크 산업 플랜트의 배관·소방·외조기(HVAC)·철골·전기·제어·시스템실링·DCC 시공 및 품질 검사",
+    "description": "하이테크 플랜트·데이터센터의 배관·소방·외조기(HVAC)·덕트·철골·전기·제어·시스템실링·DCC·초순수·폐수·PCW·가스·케미컬 시공 및 품질 검사",
     "telephone": "+82-10-9698-0425",
     "email": "hqpartner@naver.com",
     "address": {
@@ -81,6 +81,8 @@
   <!-- CDN 으로 바꾸려면: "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" -->
 </head>
 <body>
+  <!-- 오프닝: 백색 도면 + 브러시드 SUS 하늘 (캔버스 뒤) -->
+  <div id="backdrop" aria-hidden="true"></div>
   <!-- 야간(X-ray) 하늘: 순환 연출·엔딩에서 페이드 인 (캔버스 뒤) -->
   <div id="night" aria-hidden="true"></div>
   <!-- 3D 캔버스 (고정 배경) -->
@@ -126,8 +128,8 @@
   <div id="overlay">
     <section class="hero" id="hero">
       <p class="kicker">HIGH-QUALITY · Hi-Tech Plant Construction</p>
-      <h1>하이테크 플랜트,<br/><em>품질</em>로 완성합니다.</h1>
-      <p class="lead">배관 · 소방 · 외조기 · 철골 · 전기 · 제어 · 시스템실링 · DCC<br/>시공부터 검사까지 하나의 품질 기준으로.</p>
+      <h1><span>하이테크 플랜트 데이터센터</span><span>품질로 완성합니다</span></h1>
+      <p class="lead">배관 · 소방 · 외조기 · 덕트 · 철골 · 전기 · 제어 · 시스템실링 · DCC<br/>초순수 · 폐수 · PCW · BULK GAS · S-GAS · 케미컬</p>
       <p class="scroll-hint"><span class="mouse"></span>스크롤하여 탐색</p>
     </section>
 
@@ -146,7 +148,7 @@
     <section class="finale" id="finale" aria-hidden="true">
       <div class="ci-card"><img data-ci="light" alt="주식회사 에이치큐 HQ 법인 CI — High-Quality of Hi-Tech, all partner all win-win" /></div>
       <div class="finale-cta">
-        <a class="btn btn-red" href="#about">회사 소개</a>
+        <a class="btn btn-dark" href="#about">회사 소개</a>
         <a class="btn btn-ghost" href="#contact">프로젝트 문의</a>
       </div>
     </section>
@@ -162,16 +164,23 @@
       <div class="wrap">
         <p class="eyebrow">ABOUT HQ</p>
         <h2>High-Quality of Hi-Tech,<br/>all partner all win-win</h2>
-        <p class="sec-lead">주식회사 에이치큐(HQ)는 반도체·디스플레이·2차전지 등 하이테크 산업 플랜트의 배관·소방·외조기·철골·전기·제어·시스템실링·DCC 시공과 품질 검사를 수행하는 전문 기업입니다. 설계 검토부터 시공, 검사, 시운전까지 모든 공정을 하나의 품질 기준으로 관리하여 파트너와 함께 성장합니다.</p>
+        <p class="sec-lead">주식회사 에이치큐(HQ)는 반도체·디스플레이·2차전지·데이터센터 등 하이테크 산업 플랜트의 배관·소방·외조기·덕트·철골·전기·제어·시스템실링·DCC·초순수·폐수·PCW·가스·케미컬 시공과 품질 검사를 수행하는 전문 기업입니다. 설계 검토부터 시공, 검사, 시운전까지 모든 공정을 하나의 품질 기준으로 관리하여 파트너와 함께 성장합니다.</p>
         <div class="cards">
           <article class="card"><span class="num">01</span><h3>배관</h3><p>Piping<br/>유틸리티·공정 배관·서포트</p></article>
           <article class="card"><span class="num">02</span><h3>소방</h3><p>Fire Protection<br/>스프링클러·소화전·소방 펌프</p></article>
-          <article class="card"><span class="num">03</span><h3>외조기</h3><p>MAU / HVAC<br/>외조기·덕트·공조 계통</p></article>
-          <article class="card"><span class="num">04</span><h3>철골</h3><p>Structural Steel<br/>H형강 구조·데크·고장력 볼트</p></article>
-          <article class="card"><span class="num">05</span><h3>전기</h3><p>Electrical<br/>수배전반·케이블 트레이·접지</p></article>
-          <article class="card"><span class="num">06</span><h3>제어</h3><p>Control / Instrumentation<br/>PLC·DDC 제어반·HMI·계장</p></article>
-          <article class="card"><span class="num">07</span><h3>시스템실링</h3><p>System Ceiling<br/>클린룸 천장 그리드·FFU</p></article>
-          <article class="card"><span class="num">08</span><h3>DCC</h3><p>Dry Cooling Coil<br/>리턴 구간 냉각 코일·냉수 헤더</p></article>
+          <article class="card"><span class="num">03</span><h3>외조기</h3><p>MAU / HVAC<br/>지붕 외조기·공조 계통</p></article>
+          <article class="card"><span class="num">04</span><h3>덕트</h3><p>Ductwork<br/>갈바 · 코팅(PVDF) · FM PVC</p></article>
+          <article class="card"><span class="num">05</span><h3>철골</h3><p>Structural Steel<br/>H형강 구조·데크·고장력 볼트</p></article>
+          <article class="card"><span class="num">06</span><h3>전기</h3><p>Electrical<br/>수배전반·케이블 트레이·접지</p></article>
+          <article class="card"><span class="num">07</span><h3>제어</h3><p>Control / Instrumentation<br/>PLC·DDC 제어반·HMI·계장</p></article>
+          <article class="card"><span class="num">08</span><h3>시스템실링</h3><p>System Ceiling<br/>클린룸 천장 그리드·FFU</p></article>
+          <article class="card"><span class="num">09</span><h3>DCC</h3><p>Dry Cooling Coil<br/>리턴 구간 냉각 코일·냉수 헤더</p></article>
+          <article class="card"><span class="num">10</span><h3>초순수</h3><p>UPW<br/>EP 이중관·정제 스키드</p></article>
+          <article class="card"><span class="num">11</span><h3>폐수</h3><p>Wastewater<br/>드레인·처리조</p></article>
+          <article class="card"><span class="num">12</span><h3>PCW</h3><p>Process Cooling Water<br/>냉각 루프·열교환기</p></article>
+          <article class="card"><span class="num">13</span><h3>BULK GAS</h3><p>Bulk Gas<br/>벌크 탱크·기화기·주배관</p></article>
+          <article class="card"><span class="num">14</span><h3>S-GAS</h3><p>Specialty Gas<br/>가스 캐비닛·소구경 튜브</p></article>
+          <article class="card"><span class="num">15</span><h3>케미컬</h3><p>Chemical · CCSS<br/>이중관·캐비닛·토트</p></article>
         </div>
         <div class="process">
           <div><b>설계 검토</b><span>Design Review</span></div>

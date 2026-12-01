@@ -42,16 +42,70 @@ export const CALLOUTS = {
     anchor: 'support',
     kicker: 'LINE No.1 · INSPECTION 03 · PIPE SUPPORT',
     title: '1번 배관 · 서포트 설치기준',
-    tag: 'Line No.1 (CWS) · PS-07 · T-Shoe + Lateral Guide · MSS SP-58 / ASME B31.1',
+    tag: 'Line No.1 (CWS) · PS-07 · T-Shoe + Lateral Guide · 시방서 횡주배관 SUPPORT SPAN 7.0 m (600A)',
     rows: [
-      { k: '지지 간격 (Span)', v: '5.0 m  ≤  최대 허용 간격 (B31.1 Table 121.5 참고)' },
+      { k: '지지 간격 (Span)', v: '7.0 m  — 시방서 횡주배관 SUPPORT SPAN (600A / DN600)' },
       { k: '서포트 형식 (Type)', v: '슈(Shoe) T형 용접 + 가이드(Guide)' },
       { k: '가이드 간극 (Gap)', v: '3 mm (설계 3 ± 1 mm)' },
       { k: '슬라이드 패드', v: 'PTFE 패드 설치 · 이탈 없음' },
       { k: '고정 상태 (Anchorage)', v: '앵커볼트 M20 × 4 체결 · 토크 마킹' },
       { k: '수직도 / 레벨', v: '1/500 이내 · 슈 접촉 양호' },
     ],
-    note: '※ 최대 지지 간격은 관경·유체·온도에 따라 설계 기준표로 확인합니다. 수치는 예시입니다.',
+    note: '※ Line No.1(CWS 600A)에 시방서 횡주배관 SUPPORT SPAN 7.0 m를 적용했습니다. 아래 표의 굴절부 계산용 간격은 굴절부 산정 자료로만 사용합니다.',
+    extra: `
+      <div class="ins-criteria">
+        <h4>지지간격 기준</h4>
+        <p class="hint">※ 아래표의 수평관 지지간격은 배관 굴절부의 지지간격 산정을 위한 자료로만 사용 할 것. 20A·65A는 시방 정정값(3.0 / 4.0)을 적용합니다.</p>
+        <div class="ins-span-wrap">
+          <table class="ins-span">
+            <thead>
+              <tr>
+                <th>SIZE</th>
+                <th>시방서 횡주배관<br/>SUPPORT SPAN (m)</th>
+                <th>배관 굴절부 지지간격<br/>계산용 수평관 지지간격 (m)</th>
+                <th>SIZE</th>
+                <th>시방서 횡주배관<br/>SUPPORT SPAN (m)</th>
+                <th>배관 굴절부 지지간격<br/>계산용 수평관 지지간격 (m)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="sz">15A</td><td>2.5</td><td>2.5</td><td class="sz">550A</td><td rowspan="10">7.0</td><td>10.5</td></tr>
+              <tr><td class="sz">20A</td><td>3.0</td><td>3.0</td><td class="sz" data-hi="1">600A</td><td data-hi="1">11.0</td></tr>
+              <tr><td class="sz">25A</td><td>3.0</td><td>3.0</td><td class="sz">650A</td><td>11.0</td></tr>
+              <tr><td class="sz">32A</td><td>3.0</td><td>3.0</td><td class="sz">700A</td><td>11.5</td></tr>
+              <tr><td class="sz">40A</td><td>3.5</td><td>3.5</td><td class="sz">750A</td><td>11.5</td></tr>
+              <tr><td class="sz">50A</td><td>4.0</td><td>4.0</td><td class="sz">800A</td><td>12.0</td></tr>
+              <tr><td class="sz">65A</td><td>4.0</td><td>4.0</td><td class="sz">850A</td><td>12.5</td></tr>
+              <tr><td class="sz">80A</td><td>5.0</td><td>5.0</td><td class="sz">900A</td><td>13.0</td></tr>
+              <tr><td class="sz">100A</td><td>5.0</td><td>5.0</td><td class="sz">1000A</td><td>13.5</td></tr>
+              <tr><td class="sz">125A</td><td>6.0</td><td>6.0</td><td class="sz">1100A</td><td>14.0</td></tr>
+              <tr><td class="sz">150A</td><td>6.0</td><td>6.0</td><td class="sz">1200A</td><td class="blank">—</td><td>15.0</td></tr>
+              <tr><td class="sz">200A</td><td rowspan="7">7.0</td><td>7.0</td><td class="sz">1300A</td><td class="blank">—</td><td>15.5</td></tr>
+              <tr><td class="sz">250A</td><td>7.5</td><td class="sz">1350A</td><td class="blank">—</td><td>15.5</td></tr>
+              <tr><td class="sz">300A</td><td>8.0</td><td class="sz">1500A</td><td class="blank">—</td><td>16.0</td></tr>
+              <tr><td class="sz">350A</td><td>9.0</td><td class="sz">1600A</td><td class="blank">—</td><td>16.0</td></tr>
+              <tr><td class="sz">400A</td><td>9.0</td><td class="sz">1650A</td><td class="blank">—</td><td>16.5</td></tr>
+              <tr><td class="sz">450A</td><td>9.5</td><td class="sz">1800A</td><td class="blank">—</td><td>18.0</td></tr>
+              <tr><td class="sz">500A</td><td>10.0</td><td class="sz">2000A</td><td class="blank">—</td><td>18.5</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="ins-rules">
+          <b>수평 배관 굴절부 지지 간격</b>
+          <ul>
+            <li><strong>L형</strong> — L1+L2 ≤ 수평관 지지간격의 70% 이하.<span class="sub">L1 or L2: 25A 이하 &lt; 800mm · 32A~40A &lt; 1,000mm · 50A 이상 &lt; L1+L2</span></li>
+            <li><strong>ㄷ형</strong> — (2×L3)+L4 ≤ 수평관 지지간격의 90% 이하.<span class="sub">L3: 20A 이하 &lt; 600mm · 25A~40A &lt; 800mm · 50A 이상 &lt; (2×L3)+L4</span></li>
+            <li><strong>Z형</strong> — L5+L6+L7 ≤ 수평관 지지간격의 90% 이하.<span class="sub">L5 or L7: 20A 이하 &lt; 600mm · 25A~40A &lt; 800mm · 50A 이상 &lt; L5+L6+L7</span></li>
+          </ul>
+          <b>수직 배관 굴절부 지지 간격</b>
+          <ul>
+            <li><strong>L형</strong> — L1 한도 (수직배관 Center 기준, 50A 이상 지지간격은 Elbow 용접선 기준).<span class="sub">40A 이하 &lt; 400mm · 50A~150A &lt; 600mm · 200A~600A &lt; 800mm · 650A~1000A &lt; 1,000mm · 1100A~1500A &lt; 1,200mm · 1600A 이상 &lt; 1,500mm</span><span class="sub">A/F 아래 격자보 주위배관 등 설치 여건, 간섭 등으로 L1 기준 초과 시 L2는 Anchor Type으로 서포트를 추가한다. (단, L1+L2 = 수평관 지지간격의 70% 이하). * Anchor Type: 수직/수평 변위를 고정할 수 있는 체결방식</span></li>
+            <li><strong>Z형</strong> — L1+L2+L3 ≤ 수평관 지지간격의 70% 이하. L1 or L3 한도는 L형 L1과 동일 (50A 이상: Elbow 용접선 기준).</li>
+            <li><strong>ㄷ형</strong> — L1+L4 ≤ 수평관 지지간격의 80% 이하 (단, L4만 있는 도해는 L1=0). L1 한도는 L형과 동일.<span class="sub">지지점이 없는 L4 수평구간은 응력/변위 검토를 통해 서포트 추가 여부를 결정한다.</span></li>
+          </ul>
+          <p class="hint" style="margin-top:8px">※ 650A 대구경 배관의 경우 Trunion을 제외한 천장,벽체지지의 경우, 부속 용접부와 간섭으로 지지간격 준수가 어려울 경우 현장 여건에 따라 시공상세도 승인 시 간격조정 가능.</p>
+        </div>
+      </div>`,
     pins: [['shoe', 'T-Shoe + PTFE'], ['base', 'Anchor M20×4']],
   },
 };
@@ -130,13 +184,15 @@ export class UI {
   renderInspector(key) {
     const c = CALLOUTS[key];
     const ins = this.el.ins;
+    ins.classList.toggle('has-criteria', !!c.extra);
     ins.innerHTML = `
       <div class="ins-head"><div><div class="ins-kicker">${c.kicker}</div><h3 class="ins-title">${c.title}</h3></div><span class="pass">PASS</span></div>
       <p class="ins-tag">${c.tag}</p>
       <ul class="ins-rows">${c.rows.map((r, i) => `
         <li style="--i:${i}"><span class="k">${r.k}</span><span class="v">${r.v}${r.chips ? `<span class="chips">${r.chips.map(([t, on]) => `<span class="chip${on ? ' on' : ''}">${t}</span>`).join('')}</span>` : ''}</span><span class="ok" aria-label="적합">✓</span></li>`).join('')}
       </ul>
-      <p class="ins-note">${c.note}</p>`;
+      <p class="ins-note">${c.note}</p>
+      ${c.extra || ''}`;
     this.el.pins.innerHTML = c.pins.map(([, t]) => `<div class="pin">${t}</div>`).join('');
     // 리더 라인 요소는 1회 생성 후 매 프레임 속성만 갱신 (CSS 드로잉 애니메이션 유지)
     this.el.leaders.innerHTML = '<path class="shadow"/><path class="line"/><circle class="ring" r="10"/><circle class="dot" r="5"/>';
@@ -178,7 +234,7 @@ export class UI {
     }
     if (ck) this.drawLeaders(CALLOUTS[ck], camera, anchors, size);
 
-    // ── '1번 배관 / Line No.1' 플로팅 태그: 화면 중앙에 가장 가까운 배관 앵커에 부착
+    // ── '1번 배관 / Line No.1' 플로팅 태그: 복귀·검사 구간(s.line1)에서만 표시. 오프닝·건물 진입에서는 숨김.
     let best = null;
     if (s.line1 && anchors.line1) {
       let bd = 1e9;
