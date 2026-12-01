@@ -158,8 +158,9 @@ body{margin:0;font-family:var(--font);color:var(--ink);background:var(--paper);o
 .finale.show{opacity:1;transform:none}
 .finale.show a{pointer-events:auto}
 .finale:not(.show) a{pointer-events:none !important}
-.ci-card{background:transparent;border-radius:0;padding:0;box-shadow:none;width:min(460px,80vw)}
-.ci-card img{display:block;width:100%;height:auto;filter:drop-shadow(0 12px 28px rgba(20,24,28,.28))}
+.finale-ci,.ci-card{background:transparent !important;background-color:transparent !important;border:0 !important;border-radius:0 !important;padding:0 !important;margin:0 auto;box-shadow:none !important;outline:none !important;width:min(460px,80vw)}
+.finale-ci img,.ci-card img{display:block;width:100%;height:auto;background:transparent !important;box-shadow:none !important;filter:none}
+.finale-ci::before,.finale-ci::after,.ci-card::before,.ci-card::after{content:none !important;display:none !important}
 .finale-cta{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .btn{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 24px;border-radius:999px;font:700 15px var(--font);text-decoration:none;transition:transform .2s,background .2s}
 .btn:hover{transform:translateY(-1px)}
@@ -232,8 +233,8 @@ body.past .dots,body.past .stage-card{opacity:0;pointer-events:none}
 .leaders .line{stroke-dasharray:900;stroke-dashoffset:900;animation:draw .8s .1s ease forwards}
 .leaders .shadow{stroke-dasharray:900;stroke-dashoffset:900;animation:draw .8s .1s ease forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
-.finale.show .ci-card{animation:ciIn 1.1s cubic-bezier(.2,.8,.2,1) both;position:relative;overflow:visible}
-.finale.show .ci-card::after{content:none;display:none}
+.finale.show .finale-ci,.finale.show .ci-card{animation:ciIn 1.1s cubic-bezier(.2,.8,.2,1) both;position:relative;overflow:visible;background:transparent !important;box-shadow:none !important}
+.finale.show .finale-ci::before,.finale.show .finale-ci::after,.finale.show .ci-card::before,.finale.show .ci-card::after{content:none !important;display:none !important}
 @keyframes ciIn{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes shine{to{transform:translateX(120%)}}
 .finale.show .finale-cta{animation:heroIn .9s .45s cubic-bezier(.2,.8,.2,1) both}

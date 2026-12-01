@@ -2,13 +2,13 @@
  * main.js — 렌더러/씬/루프, 스크롤 진행률 매핑, 레이어 가시성, 유체·탱크·순환 연출, 야간(X-ray) 무드, UX 제어
  */
 import * as THREE from 'three';
-import { BUILDING, STAGES, CAMERA_KEYS, QUALITY } from './config.js';
-import { LayerSet, smooth, clamp01, setAOLevels } from './lib.js';
-import { buildGround, buildStructure, buildArch } from './building.js';
-import { buildElectrical, buildFire, buildControl, buildHVAC, buildPiping, buildDucts, buildUtilities, buildMainPipe, buildTank, buildWorkers, buildFluid, buildCeiling, buildDCC, buildLineMarkers, buildPump } from './systems.js';
-import { buildFlowNetwork } from './flow.js';
-import { CameraRig } from './camera.js';
-import { UI, loadCI, stageIndexAt } from './ui.js';
+import { BUILDING, STAGES, CAMERA_KEYS, QUALITY } from './config.js?v=20261201b';
+import { LayerSet, smooth, clamp01, setAOLevels } from './lib.js?v=20261201b';
+import { buildGround, buildStructure, buildArch } from './building.js?v=20261201b';
+import { buildElectrical, buildFire, buildControl, buildHVAC, buildPiping, buildDucts, buildUtilities, buildMainPipe, buildTank, buildFluid, buildCeiling, buildDCC, buildLineMarkers, buildPump } from './systems.js?v=20261201b';
+import { buildFlowNetwork } from './flow.js?v=20261201b';
+import { CameraRig } from './camera.js?v=20261201b';
+import { UI, loadCI, stageIndexAt } from './ui.js?v=20261201b';
 
 const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
 const isMobile = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
@@ -108,11 +108,10 @@ const { anchors, updateVent } = buildMainPipe(layers);
 buildLineMarkers(layers);
 const tank = buildTank(layers);
 buildPump(layers);
-buildWorkers(layers);
 const fluid = buildFluid(layers);
 const net = buildFlowNetwork(scene, { mobile: !HIGH });
 const nightEl = document.getElementById('night');
-const VIS_KEYS = ['steel', 'electrical', 'fire', 'control', 'hvac', 'piping', 'duct', 'ceiling', 'dcc', 'upw', 'waste', 'pcw', 'bulk', 'sgas', 'chem', 'arch', 'mainPipe', 'fluid', 'net', 'tank', 'loopPipe', 'workers'];
+const VIS_KEYS = ['steel', 'electrical', 'fire', 'control', 'hvac', 'piping', 'duct', 'ceiling', 'dcc', 'upw', 'waste', 'pcw', 'bulk', 'sgas', 'chem', 'arch', 'mainPipe', 'fluid', 'net', 'tank', 'loopPipe'];
 const vis = Object.fromEntries(VIS_KEYS.map((k) => [k, 1]));
 vis.fluid = 0; vis.net = 0;
 

@@ -14,8 +14,8 @@ export const BRAND = {
   black: '#0B0B0C',
   white: '#FFFFFF',
   // CI 이미지 우선순위: 첫 번째로 로드에 성공한 파일을 사용합니다.
-  ciCandidates: ['assets/ci/hq-ci-transparent.png', 'assets/ci/법인CI.png', 'assets/ci/hq-ci.png', 'assets/ci/hq-ci.svg'],
-  ciDarkCandidates: ['assets/ci/hq-ci-white.svg'], // 어두운 배경(푸터)용 반전 CI
+  ciCandidates: ['assets/ci/hq-ci-transparent.png?v=20261201b', 'assets/ci/hq-ci-transparent.svg?v=20261201b', 'assets/ci/hq-ci.svg?v=20261201b'],
+  ciDarkCandidates: ['assets/ci/hq-ci-white.svg?v=20261201b'], // 어두운 배경(푸터)용 반전 CI
 };
 
 export const BUILDING = {
@@ -80,7 +80,6 @@ export const BUILDING = {
     fluid: '#3FD0FF',
     flowSupply: '#38D6FF',       // 순환: 공급(Supply)
     flowReturn: '#FFB23F',       // 순환: 환수(Return)
-    worker: { vest: '#FF7A00', helmet: '#FFFFFF', skin: '#E0B48C', pants: '#2C3440' },
   },
   // 검사 시퀀스 대상 메인 배관 (냉각수 CWS DN600)
   mainPipe: { y: 2.0, z: 2.5, r: 0.305, x0: -36, x1: 17 },
@@ -111,12 +110,12 @@ export const TRADE_COLORS = {
 
 /* 레이어 가시성 프리셋 (0 = 숨김, 1 = 완전 표시). 값은 시간 기반으로 부드럽게 보간됩니다. */
 const UTIL = { upw: 1, waste: 1, pcw: 1, bulk: 1, sgas: 1, chem: 1 };
-const ALL = { steel: 1, electrical: 1, fire: 1, control: 1, hvac: 1, piping: 1, duct: 1, ceiling: 1, dcc: 1, ...UTIL, arch: 1, mainPipe: 1, fluid: 0, net: 0, tank: 1, loopPipe: 1, workers: 1 };
+const ALL = { steel: 1, electrical: 1, fire: 1, control: 1, hvac: 1, piping: 1, duct: 1, ceiling: 1, dcc: 1, ...UTIL, arch: 1, mainPipe: 1, fluid: 0, net: 0, tank: 1, loopPipe: 1 };
 const tradeVis = (t) => {
   const v = {
     steel: 0.16, electrical: 0.05, fire: 0.04, control: 0.05, hvac: 0.05, piping: 0.035,
     duct: 0.04, ceiling: 0.05, dcc: 0.05, upw: 0.04, waste: 0.04, pcw: 0.04, bulk: 0.04, sgas: 0.04, chem: 0.04,
-    arch: 0.08, mainPipe: 0.06, fluid: 0, net: 0, tank: 0.06, loopPipe: 0.06, workers: 0,
+    arch: 0.08, mainPipe: 0.06, fluid: 0, net: 0, tank: 0.06, loopPipe: 0.06,
   };
   v[t] = 1;
   if (t === 'piping') { v.mainPipe = 1; v.tank = 1; }
@@ -124,9 +123,9 @@ const tradeVis = (t) => {
   if (t === 'duct') v.hvac = 0.22;
   return v;
 };
-const INSPECT = { steel: 0.5, electrical: 0.14, fire: 0.14, control: 0.14, hvac: 0.14, piping: 0.5, duct: 0.14, ceiling: 0.1, dcc: 0.12, upw: 0.12, waste: 0.12, pcw: 0.14, bulk: 0.12, sgas: 0.1, chem: 0.12, arch: 0.12, mainPipe: 1, fluid: 0, net: 0, tank: 0.5, loopPipe: 0.5, workers: 1 };
-const XRAY = { steel: 0.14, electrical: 0.04, fire: 0.04, control: 0.04, hvac: 0.04, piping: 0.07, duct: 0.05, ceiling: 0.04, dcc: 0.05, upw: 0.05, waste: 0.05, pcw: 0.06, bulk: 0.05, sgas: 0.04, chem: 0.05, arch: 0.05, mainPipe: 0.22, fluid: 1, net: 0, tank: 0.55, loopPipe: 0.45, workers: 0.2 };
-const RECIRC = { steel: 0.28, electrical: 0.03, fire: 0.03, control: 0.03, hvac: 0.05, piping: 0.06, duct: 0.05, ceiling: 0.05, dcc: 0.08, upw: 0.05, waste: 0.04, pcw: 0.06, bulk: 0.05, sgas: 0.03, chem: 0.04, arch: 0.08, mainPipe: 0.12, fluid: 0, net: 1, tank: 0.85, loopPipe: 0.0, workers: 0 };
+const INSPECT = { steel: 0.5, electrical: 0.14, fire: 0.14, control: 0.14, hvac: 0.14, piping: 0.5, duct: 0.14, ceiling: 0.1, dcc: 0.12, upw: 0.12, waste: 0.12, pcw: 0.14, bulk: 0.12, sgas: 0.1, chem: 0.12, arch: 0.12, mainPipe: 1, fluid: 0, net: 0, tank: 0.5, loopPipe: 0.5 };
+const XRAY = { steel: 0.14, electrical: 0.04, fire: 0.04, control: 0.04, hvac: 0.04, piping: 0.07, duct: 0.05, ceiling: 0.04, dcc: 0.05, upw: 0.05, waste: 0.05, pcw: 0.06, bulk: 0.05, sgas: 0.04, chem: 0.05, arch: 0.05, mainPipe: 0.22, fluid: 1, net: 0, tank: 0.55, loopPipe: 0.45 };
+const RECIRC = { steel: 0.28, electrical: 0.03, fire: 0.03, control: 0.03, hvac: 0.05, piping: 0.06, duct: 0.05, ceiling: 0.05, dcc: 0.08, upw: 0.05, waste: 0.04, pcw: 0.06, bulk: 0.05, sgas: 0.03, chem: 0.04, arch: 0.08, mainPipe: 0.12, fluid: 0, net: 1, tank: 0.85, loopPipe: 0.0 };
 
 export const STAGES = [
   { id: 'overview', group: '오프닝', start: 0.00, end: 0.03, ko: '전체 조망', en: 'Overview', card: false, vis: ALL,
@@ -141,7 +140,7 @@ export const STAGES = [
     desc: '1층 설비 통로, 배관·펌프·압력용기' },
 
   { id: 'piping', group: '공종', trade: 'piping', start: 0.16, end: 0.192, ko: '배관', en: 'Piping', vis: tradeVis('piping'),
-    desc: '다단 랙 · 입상관 · 분기관 · 밸브. Line No.1 CWS DN600' },
+    desc: '다단 랙 · 입상관 · 분기관 · 밸브. CWS DN600' },
   { id: 'fire', group: '공종', trade: 'fire', start: 0.192, end: 0.224, ko: '소방', en: 'Fire Protection', vis: tradeVis('fire'),
     desc: '스프링클러 메인·가지배관, 헤드, 소화전, 입상관' },
   { id: 'hvac', group: '공종', trade: 'hvac', start: 0.224, end: 0.256, ko: '외조기', en: 'Make-up Air Unit / HVAC', vis: tradeVis('hvac'),
@@ -171,17 +170,17 @@ export const STAGES = [
   { id: 'chem', group: '공종', trade: 'chem', start: 0.608, end: 0.640, ko: '케미컬', en: 'Chemical · CCSS', vis: tradeVis('chem'),
     desc: 'CCSS 캐비닛, 이중 재킷 배관' },
 
-  { id: 'approach', line1: true, group: '1번 배관 검사', start: 0.64, end: 0.67, ko: '1번 배관 접근', en: 'Line No.1', vis: INSPECT,
-    desc: 'Line No.1 CWS DN600 근접 검사' },
-  { id: 'flange', group: '1번 배관 검사', start: 0.67, end: 0.71, ko: '플랜지 연결부', en: 'Line No.1 · Flange Joint', vis: INSPECT, callout: 'flange',
+  { id: 'approach', line1: true, group: '배관 검사', start: 0.64, end: 0.67, ko: '배관 접근', en: 'Approach', vis: INSPECT,
+    desc: 'CWS DN600 근접 검사' },
+  { id: 'flange', group: '배관 검사', start: 0.67, end: 0.71, ko: '플랜지 연결부', en: 'Flange Joint', vis: INSPECT, callout: 'flange',
     desc: '면 형태 · 가스켓 · 볼트 토크' },
-  { id: 'weld', group: '1번 배관 검사', start: 0.71, end: 0.75, ko: '용접부', en: 'Line No.1 · Weld Joint', vis: INSPECT, callout: 'weld',
+  { id: 'weld', group: '배관 검사', start: 0.71, end: 0.75, ko: '용접부', en: 'Weld Joint', vis: INSPECT, callout: 'weld',
     desc: 'ASME B31.3, CWI 육안검사(VT)' },
-  { id: 'support', group: '1번 배관 검사', start: 0.75, end: 0.79, ko: '배관 서포트', en: 'Line No.1 · Pipe Support', vis: INSPECT, callout: 'support',
+  { id: 'support', group: '배관 검사', start: 0.75, end: 0.79, ko: '배관 서포트', en: 'Pipe Support', vis: INSPECT, callout: 'support',
     desc: '지지 간격 · 서포트 형식 · 고정 상태' },
 
   { id: 'zoomout', line1: true, group: '유체 순환', start: 0.79, end: 0.81, ko: '현장 스케일', en: 'Site Scale', vis: { ...ALL, electrical: 0.25, fire: 0.25, control: 0.25, hvac: 0.25, piping: 0.45, duct: 0.3, ceiling: 0.3, dcc: 0.3, upw: 0.25, waste: 0.25, pcw: 0.3, bulk: 0.25, sgas: 0.2, chem: 0.25, arch: 0.3 },
-    desc: '배관, 설비, 작업자 스케일' },
+    desc: '배관 · 설비 스케일' },
   { id: 'inpipe', group: '유체 순환', start: 0.81, end: 0.834, ko: '배관 내부', en: 'Inside the Pipe', vis: { ...XRAY, mainPipe: 0.45, steel: 0.2 },
     desc: '배관 내부 진입, 냉각수 유동' },
   { id: 'vent', group: '유체 순환', start: 0.834, end: 0.850, ko: '기수압 테스트', en: 'Hydrostatic / Pneumatic Test', vis: { ...XRAY, mainPipe: 0.55, steel: 0.18 },

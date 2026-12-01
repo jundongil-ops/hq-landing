@@ -1,14 +1,14 @@
 /**
  * systems.js — 공종별 설비 (전기·소방·제어·외조기/HVAC·배관·시스템실링·DCC), 검사용 메인 배관 디테일,
- *              덕트(갈바·코팅·FM PVC), 기계실 압력용기, 작업자, 유체 흐름(셰이더 튜브 + 인스턴스 파티클)
+ *              덕트(갈바·코팅·FM PVC), 기계실 압력용기, 유체 흐름(셰이더 튜브 + 인스턴스 파티클)
  * 반복 요소는 모두 Batch(InstancedMesh)로 묶어 드로우콜을 최소화합니다.
  * 좌표 구역(Z): [-14.6,-10.4] 외곽 / [-9.4,-5.6] 상부층 배관 밴드·하부층 통로 / [-4.4,-0.6] 공정 설비 /
  *              [0.6,4.4] 배관 밴드 A / [5.6,9.4] 배관 밴드 B / [10.4,14.6] 외곽
  */
 import * as THREE from 'three';
-import { BUILDING as B, QUALITY } from './config.js';
-import { Batch, GEO, pipeRun, addBands, makeBrushedSUS, makeSpangleMap } from './lib.js';
-import { dims } from './building.js';
+import { BUILDING as B, QUALITY } from './config.js?v=20261201b';
+import { Batch, GEO, pipeRun, addBands, makeBrushedSUS, makeSpangleMap } from './lib.js?v=20261201b';
+import { dims } from './building.js?v=20261201b';
 
 const C = B.colors;
 const P = C.pipes;
@@ -809,31 +809,6 @@ export function buildTank(layers) {
   };
 }
 
-/* ───────────── 작업자 (Low-poly) ───────────── */
-export function buildWorkers(layers) {
-  const mat = layers.material('workers', { color: 0xffffff, emissive: 0x000000 });
-  const box = new Batch(GEO.box, mat), sph = new Batch(GEO.sphere, mat);
-  const W = C.worker;
-  const base = new THREE.Matrix4(), part = new THREE.Matrix4(), q = new THREE.Quaternion();
-  const put = (batch, pos, scl, color) => {
-    part.compose(new THREE.Vector3(...pos), q.identity(), new THREE.Vector3(...scl));
-    batch.push(base.clone().multiply(part), color);
-  };
-  const workers = [[-6.0, 4.0, Math.PI], [-2.0, 4.1, Math.PI + 0.4], [1.6, 3.9, Math.PI - 0.3], [-12, -1.6, Math.PI / 2], [4.5, 0.6, -Math.PI / 2], [9.5, -2.4, 0.6]];
-  for (const [x, z, ry] of workers) {
-    base.compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(1, 1, 1));
-    put(box, [-0.1, 0.43, 0], [0.16, 0.86, 0.18], W.pants);
-    put(box, [0.1, 0.43, 0], [0.16, 0.86, 0.18], W.pants);
-    put(box, [0, 1.17, 0], [0.44, 0.62, 0.26], W.vest);
-    put(box, [0, 1.3, 0.131], [0.4, 0.05, 0.01], '#E8F0F2');   // 반사띠
-    put(box, [-0.29, 1.15, 0.04], [0.12, 0.6, 0.14], W.vest);
-    put(box, [0.29, 1.15, 0.04], [0.12, 0.6, 0.14], W.vest);
-    put(sph, [0, 1.6, 0], [0.12, 0.13, 0.12], W.skin);
-    put(sph, [0, 1.67, 0], [0.14, 0.09, 0.15], W.helmet);
-  }
-  layers.add('workers', box.build({ cast: true }));
-  layers.add('workers', sph.build());
-}
 
 /* ───────────── 유체 흐름 (셰이더 튜브 + 파티클) ───────────── */
 export function buildFluid(layers) {
@@ -1005,9 +980,9 @@ export function buildLineMarkers(layers) {
   // 화살표 = 기계실(+X) 방향. 위에서 배관 축을 따라 읽힘.
   g.beginPath(); g.moveTo(100, 80); g.lineTo(28, 26); g.lineTo(28, 134); g.closePath(); g.fill();
   g.font = 'bold 74px Arial'; g.textBaseline = 'middle'; g.textAlign = 'left';
-  g.fillText('LINE No.1', 116, 84);
+  g.fillText('배관', 116, 84);
   g.font = 'bold 54px "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-  g.fillText('1번 배관 · CWS DN600', 520, 86);
+  g.fillText('CWS DN600', 400, 86);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const mat = layers.material('mainPipe', { color: 0xffffff, map: tex, side: THREE.FrontSide, opacity: 1 }, THREE.MeshBasicMaterial);
   // 상부만. 배관 원주를 따라 살짝 굽힌 띠. 측면 스티커 없음.
