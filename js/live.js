@@ -4,7 +4,7 @@
  *   kind 0 액체(물·케미컬) / 1 기체(가스, 짧고 빠른 대시) / 2 공기(덕트·외조기) / 3 전류·신호(펄스)
  */
 import * as THREE from 'three';
-import { BUILDING as B } from './config.js?v=20261201c';
+import { BUILDING as B } from './config.js?v=20261201d';
 
 const C = B.colors;
 const SPEC = {

@@ -14,8 +14,8 @@ export const BRAND = {
   black: '#0B0B0C',
   white: '#FFFFFF',
   // CI 이미지 우선순위: 첫 번째로 로드에 성공한 파일을 사용합니다.
-  ciCandidates: ['assets/ci/hq-ci-transparent.png?v=20261201c', 'assets/ci/hq-ci-transparent.svg?v=20261201c', 'assets/ci/hq-ci.svg?v=20261201c'],
-  ciDarkCandidates: ['assets/ci/hq-ci-white.svg?v=20261201c'], // 어두운 배경(푸터)용 반전 CI
+  ciCandidates: ['assets/ci/hq-ci-transparent.png?v=20261201d', 'assets/ci/hq-ci-transparent.svg?v=20261201d', 'assets/ci/hq-ci.svg?v=20261201d'],
+  ciDarkCandidates: ['assets/ci/hq-ci-white.svg?v=20261201d'], // 어두운 배경(푸터)용 반전 CI
 };
 
 export const BUILDING = {
@@ -197,8 +197,8 @@ export const STAGES = [
 
 export const CAMERA_KEYS = [
   // ── 오프닝 (0–16%)
-  { p: 0.000, pos: [-84, 56, -86], target: [15, 11, -15], fov: 42 },
-  { p: 0.022, pos: [-92, 50, -78], target: [14, 11, -16], fov: 42 },
+  { p: 0.000, pos: [-84, 56, -86], target: [15, 11, -15], fov: 42, m: { target: [4, 24, -4], zoom: 0.8 } },
+  { p: 0.022, pos: [-92, 50, -78], target: [14, 11, -16], fov: 42, m: { target: [4, 23, -5], zoom: 0.82 } },
   { p: 0.044, pos: [-104, 20, 18], target: [0, 14, 0], fov: 42 },
   { p: 0.060, pos: [-98, 32, -16], target: [0, 15, 0], fov: 42 },
   { p: 0.074, pos: [-3.0, 128, 2.0], target: [0, 0, 0], fov: 44 },
@@ -277,13 +277,13 @@ export const CAMERA_KEYS = [
   { p: 0.948, pos: [48, 38, -30], target: [4, 16, 0], fov: 48 },
   { p: 0.960, pos: [72, 48, -72], target: [0, 16, 2], fov: 44 },
   // ── 엔딩
-  { p: 0.978, pos: [92, 56, -96], target: [0, 30, 0], fov: 42 },
-  { p: 1.000, pos: [102, 60, -102], target: [0, 38, 0], fov: 42 },
+  { p: 0.978, pos: [92, 56, -96], target: [0, 30, 0], fov: 42, m: { target: [0, 52, 0] } },
+  { p: 1.000, pos: [102, 60, -102], target: [0, 38, 0], fov: 42, m: { target: [0, 60, 0] } },
 ];
 
 export const QUALITY = {
   maxPixelRatio: 2,
-  mobilePixelRatio: 1.25,
+  mobilePixelRatio: 1.5,
   shadows: true,            // 데스크톱에서만 1개의 방향광 그림자 (모바일 자동 off)
   shadowMapSize: 2048,
   toneMappingExposure: 0.92,

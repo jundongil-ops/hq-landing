@@ -2,14 +2,14 @@
  * main.js — 렌더러/씬/루프, 스크롤 진행률 매핑, 레이어 가시성, 유체·탱크·순환 연출, 야간(X-ray) 무드, UX 제어
  */
 import * as THREE from 'three';
-import { BUILDING, STAGES, CAMERA_KEYS, QUALITY } from './config.js?v=20261201c';
-import { LayerSet, smooth, clamp01, setAOLevels } from './lib.js?v=20261201c';
-import { buildGround, buildStructure, buildArch } from './building.js?v=20261201c';
-import { buildElectrical, buildFire, buildControl, buildHVAC, buildPiping, buildDucts, buildUtilities, buildMainPipe, buildTank, buildFluid, buildCeiling, buildDCC, buildLineMarkers, buildPump } from './systems.js?v=20261201c';
-import { buildFlowNetwork } from './flow.js?v=20261201c';
-import { buildLiveNetwork } from './live.js?v=20261201c';
-import { CameraRig } from './camera.js?v=20261201c';
-import { UI, loadCI, stageIndexAt } from './ui.js?v=20261201c';
+import { BUILDING, STAGES, CAMERA_KEYS, QUALITY } from './config.js?v=20261201d';
+import { LayerSet, smooth, clamp01, setAOLevels } from './lib.js?v=20261201d';
+import { buildGround, buildStructure, buildArch, dims } from './building.js?v=20261201d';
+import { buildElectrical, buildFire, buildControl, buildHVAC, buildPiping, buildDucts, buildUtilities, buildMainPipe, buildTank, buildFluid, buildCeiling, buildDCC, buildLineMarkers, buildPump } from './systems.js?v=20261201d';
+import { buildFlowNetwork } from './flow.js?v=20261201d';
+import { buildLiveNetwork } from './live.js?v=20261201d';
+import { CameraRig } from './camera.js?v=20261201d';
+import { UI, loadCI, stageIndexAt } from './ui.js?v=20261201d';
 
 const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
 const isMobile = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
@@ -39,10 +39,10 @@ scene.fog = new THREE.Fog(fogDay.clone(), 180, 560);
   c.width = 64; c.height = 512;
   const g = c.getContext('2d');
   const grd = g.createLinearGradient(0, 0, 0, 512);
-  grd.addColorStop(0, '#c8ced3'); grd.addColorStop(0.4, '#d6dade'); grd.addColorStop(1, '#eceef0');
+  grd.addColorStop(0, '#6E767D'); grd.addColorStop(0.45, '#8E959B'); grd.addColorStop(1, '#BDC2C6'); // 사이버 그레이 메탈 SUS
   g.fillStyle = grd; g.fillRect(0, 0, 64, 512);
   for (let i = 0; i < 500; i++) {
-    const y = Math.random() * 512, l = 155 + Math.random() * 80;
+    const y = Math.random() * 512, l = 110 + Math.random() * 90;
     g.strokeStyle = `rgba(${l},${l + 2},${l + 4},${0.12 + Math.random() * 0.28})`;
     g.lineWidth = 0.5 + Math.random() * 1.2;
     g.beginPath(); g.moveTo(0, y); g.lineTo(64, y + (Math.random() - 0.5) * 2); g.stroke();
@@ -118,6 +118,16 @@ const vis = Object.fromEntries(VIS_KEYS.map((k) => [k, 1]));
 vis.fluid = 0; vis.net = 0;
 
 const rig = new CameraRig(CAMERA_KEYS);
+// 세로(모바일) 화면용 리그: 키프레임별 m 오버라이드(히어로·엔딩 구도) 적용
+const rigM = new CameraRig(CAMERA_KEYS.map((k) => (k.m ? { ...k, ...k.m } : k)));
+const posM = new THREE.Vector3(), tgtM = new THREE.Vector3();
+const ZK = [...CAMERA_KEYS].sort((a, b) => a.p - b.p);
+function zoomAt(pp) { // 세로 화면 거리 보정 (키프레임 m.zoom 선형 보간, 기본 1)
+  const z = (k) => k.m?.zoom ?? 1;
+  if (pp <= ZK[0].p) return z(ZK[0]);
+  for (let i = 0; i < ZK.length - 1; i++) if (pp <= ZK[i + 1].p) return z(ZK[i]) + (z(ZK[i + 1]) - z(ZK[i])) * (pp - ZK[i].p) / (ZK[i + 1].p - ZK[i].p);
+  return z(ZK[ZK.length - 1]);
+}
 
 /* ───────── Scroll ↔ progress ───────── */
 const track = document.getElementById('track');
@@ -162,7 +172,8 @@ addEventListener('keydown', (e) => {
 /* ───────── Resize ───────── */
 const size = { w: innerWidth, h: innerHeight };
 function onResize() {
-  size.w = innerWidth; size.h = innerHeight;
+  // 캔버스 실제 표시 크기 기준 (인앱 브라우저 툴바 변화로 innerHeight≠100lvh 인 경우 비율 왜곡 방지)
+  size.w = canvas.clientWidth || innerWidth; size.h = canvas.clientHeight || innerHeight;
   renderer.setPixelRatio(pr());
   renderer.setSize(size.w, size.h, false);
   camera.aspect = size.w / size.h;
@@ -171,6 +182,46 @@ function onResize() {
 }
 addEventListener('resize', onResize);
 onResize();
+
+/* ───────── PC/가로 히어로 구도: 건물이 헤드라인 블록 오른쪽에 간격을 두고 완전히 들어오도록 화면 오프셋 + 축소 ───────── */
+const heroBox = (() => {
+  const { L, W, roof } = dims();
+  const pts = [];
+  for (const x of [-L / 2 - 2, L / 2 + 2]) for (const y of [0, roof + 4.5]) for (const z of [-W / 2 - 2.5, W / 2 + 2.5]) pts.push(new THREE.Vector3(x, y, z));
+  return pts;
+})();
+const _hp = new THREE.Vector3();
+let heroTextRight = 0, heroTextAt = -1, viewOffOn = false;
+function measureHeroText() {
+  let r = 0;
+  for (const el of document.querySelectorAll('#hero h1 span, #hero .lead, #hero .kicker')) {
+    const rg = document.createRange(); rg.selectNodeContents(el);
+    r = Math.max(r, rg.getBoundingClientRect().right);
+  }
+  heroTextRight = r; heroTextAt = size.w;
+}
+function heroFrame(pp, aspect) {
+  const k = aspect >= 1 ? 1 - smooth(0.02, 0.04, pp) : 0;
+  if (k <= 0.001) { if (viewOffOn) { camera.clearViewOffset(); viewOffOn = false; } return; }
+  measureHeroText(); // 웹폰트 로드·리사이즈 반영 (히어로 구간에서만, 저비용)
+  const gap = Math.max(36, size.w * 0.035), rightPad = size.w > 900 ? 56 : 24;
+  const left = heroTextRight + gap, right = size.w - rightPad;
+  if (viewOffOn) camera.clearViewOffset();
+  camera.updateMatrixWorld();
+  let x0 = Infinity, x1 = -Infinity;
+  for (const v of heroBox) { _hp.copy(v).project(camera); const sx = (_hp.x * 0.5 + 0.5) * size.w; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); }
+  const avail = Math.max(120, right - left), bw = x1 - x0, cx = size.w / 2;
+  const sc = Math.min(1, avail / bw);                         // 필요 시 축소
+  const nx0 = cx + (x0 - cx) * sc, nx1 = cx + (x1 - cx) * sc;
+  let shift = Math.max(0, left - nx0);                        // 텍스트 오른쪽으로 이동
+  if (nx1 + shift > right) shift = Math.max(0, right - nx1);
+  const s = 1 + (sc - 1) * k, dx = shift * k;
+  if (s > 0.999 && dx < 0.5) { if (viewOffOn) { camera.clearViewOffset(); viewOffOn = false; } return; }
+  // setViewOffset: 기준 화면(s배)보다 넓은 영역을 그림 → 축소, 서브뷰를 왼쪽으로 dx 이동 → 건물이 오른쪽으로
+  const fw = size.w * s, fh = size.h * s;
+  camera.setViewOffset(fw, fh, (fw - size.w) / 2 - dx, (fh - size.h) / 2, size.w, size.h);
+  viewOffOn = true;
+}
 
 /* ───────── Frame ───────── */
 const clock = new THREE.Clock();
@@ -206,13 +257,24 @@ function frame() {
 
   // 카메라
   let fov = rig.sample(p, pos, tgt);
+  const aspect = size.w / size.h;
+  if (aspect < 1) {
+    // 세로 화면: 구도 오버라이드 블렌드 → FOV 확대 + 원거리 샷은 뒤로 물러나 PC와 같은 피사체 범위를 담음
+    const pf = clamp01((1 - aspect) / 0.35);
+    const fM = rigM.sample(p, posM, tgtM);
+    pos.lerp(posM, pf); tgt.lerp(tgtM, pf); fov += (fM - fov) * pf;
+    const k = Math.min(3.0, 1.25 / aspect);          // PC 기준 대비 필요한 가로 확장 배율
+    const f = Math.min(k, 1.7);                       // FOV(tan) 확장 한도 (왜곡 억제)
+    fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov) / 2) * f));
+    const dist = pos.distanceTo(tgt);
+    const pull = (1 + (Math.min(1.8, k / f) - 1) * smooth(3, 12, dist)) * (1 + (zoomAt(p) - 1) * pf); // 근접(배관 내부·게이지)은 유지
+    if (Math.abs(pull - 1) > 5e-4) pos.sub(tgt).multiplyScalar(pull).add(tgt);
+  }
   if (cap?.cam) {
     pos.set(...cap.cam.pos);
     tgt.set(...cap.cam.target);
     if (cap.cam.fov) fov = cap.cam.fov;
   }
-  const aspect = size.w / size.h;
-  if (aspect < 1) fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov) / 2) * Math.min(1.75, 1 / aspect * 0.82)));
   // 시네마틱 미세 드리프트 (거리 비례, 일시정지·모션감소 시 정지)
   if (!mqReduce.matches && !paused && !cap?.cam) {
     const d = pos.distanceTo(tgt) * 0.0035;
@@ -223,6 +285,7 @@ function frame() {
   else camera.up.set(0, 1, 0);
   camera.lookAt(tgt);
   if (Math.abs(camera.fov - fov) > 1e-3) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  heroFrame(p, aspect);
 
   // 레이어 가시성 (시간 기반 보간)
   const target = visTargets(p);
@@ -281,7 +344,7 @@ function frame() {
   renderer.render(scene, camera);
   ui.update(p, camera, anchors, size);
 
-  if (++frames === 2) document.getElementById('loader').classList.add('done');
+  if (++frames === 2) { if (window.__hqLoaderDone) window.__hqLoaderDone(); else document.getElementById('loader').classList.add('done'); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

@@ -11,7 +11,7 @@
   <meta name="robots" content="index, follow" />
   <meta name="author" content="주식회사 에이치큐" />
   <link rel="canonical" href="https://jundongil-ops.github.io/hq-landing/" />
-  <meta name="theme-color" content="#C9CED3" />
+  <meta name="theme-color" content="#6E767D" />
 
   <!-- ───────── 검색엔진 소유 확인 (사이트 등록 시 아래 주석을 해제하고 발급받은 코드로 교체) ─────────
        네이버 서치어드바이저: https://searchadvisor.naver.com → 사이트 등록 → "HTML 태그" 방식
@@ -36,9 +36,9 @@
   <meta name="twitter:description" content="하이테크 플랜트·데이터센터 배관·소방·외조기·덕트·철골·전기·제어·시스템실링·DCC·초순수·폐수·PCW·가스·케미컬 시공과 품질 검사." />
   <meta name="twitter:image" content="https://jundongil-ops.github.io/hq-landing/assets/og-image-v2.png" />
 
-  <link rel="icon" type="image/svg+xml" href="assets/ci/hq-emblem.svg?v=20261201c" />
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261201c" />
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261201c" />
+  <link rel="icon" type="image/svg+xml" href="assets/ci/hq-emblem.svg?v=20261201d" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261201d" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261201d" />
 
   <!-- 구조화 데이터 (검색 결과 회사 정보) -->
   <script type="application/ld+json">
@@ -48,7 +48,7 @@
     "name": "주식회사 에이치큐",
     "alternateName": ["HQ Co., Ltd.", "HQ", "High Quality"],
     "url": "https://jundongil-ops.github.io/hq-landing/",
-    "logo": "https://jundongil-ops.github.io/hq-landing/assets/ci/hq-ci-transparent.png?v=20261201c",
+    "logo": "https://jundongil-ops.github.io/hq-landing/assets/ci/hq-ci-transparent.png?v=20261201d",
     "image": "https://jundongil-ops.github.io/hq-landing/assets/og-image-v2.png",
     "slogan": "High-Quality of Hi-Tech, all partner all win-win",
     "description": "하이테크 플랜트·데이터센터의 배관·소방·외조기(HVAC)·덕트·철골·전기·제어·시스템실링·DCC·초순수·폐수·PCW·가스·케미컬 시공 및 품질 검사",
@@ -71,12 +71,12 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="css/style.css?v=20261201c" />
+  <link rel="stylesheet" href="css/style.css?v=20261201d" />
   <!-- three.js 는 vendor/ 에 로컬 포함(오프라인·CDN 장애 대비). CDN 사용 시 아래 주석 참고 -->
   <script type="importmap">
   {
     "imports": {
-      "three": "./vendor/three.module.min.js?v=20261201c"
+      "three": "./vendor/three.module.min.js?v=20261201d"
     }
   }
   </script>
@@ -90,16 +90,60 @@
   <!-- 3D 캔버스 (고정 배경) -->
   <canvas id="scene" aria-label="HQ 플랜트 3D 스크롤 스토리" role="img"></canvas>
 
-  <!-- 로딩 -->
+  <!-- 로딩: 사이버 그레이 메탈 SUS + Q 테두리 회전 로딩 → 완료 시 Q 중심으로 다이브, 빨간 슬래시로 분할되며 히어로 공개 -->
   <div id="loader" aria-hidden="true">
-    <img class="loader-emblem" src="assets/ci/hq-emblem.svg?v=20261201c" alt="" />
-    <div class="loader-bar"><span></span></div>
+    <div class="ld-panel ld-a"></div><div class="ld-panel ld-b"></div>
+    <div class="ld-slash"></div>
+    <svg class="ld-q" viewBox="396 30 374 330" aria-hidden="true">
+      <path class="q-body" fill-rule="evenodd" d="M488 47 H677 L752 195 L677 342 H488 L413 195 Z M583 95 a100 100 0 1 0 0.01 0 Z"/>
+      <g transform="translate(582.5 194.5) scale(1.075) translate(-582.5 -194.5)">
+        <path class="q-track" d="M488 47 H677 L752 195 L677 342 H488 L413 195 Z" pathLength="100"/>
+        <path class="q-prog" d="M488 47 H677 L752 195 L677 342 H488 L413 195 Z" pathLength="100"/>
+        <path class="q-comet" d="M488 47 H677 L752 195 L677 342 H488 L413 195 Z" pathLength="100"/>
+      </g>
+      <line class="q-tail" x1="605" y1="209" x2="730" y2="318"/>
+    </svg>
+    <p class="ld-word">HIGH-QUALITY</p>
   </div>
+  <script>
+  (function () {
+    var L = document.getElementById('loader'), B = document.body;
+    B.classList.add('loading');
+    var qs = location.search;
+    if ('scrollRestoration' in history && qs.indexOf('p=') < 0 && !location.hash) { history.scrollRestoration = 'manual'; window.scrollTo(0, 0); }
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var hold = qs.indexOf('loaderhold') >= 0, t0 = performance.now(), prog = 0, ended = false, ready = false;
+    var bar = L.querySelector('.q-prog');
+    function geom() { // 슬래시(Q 꼬리 방향 41°) 기준으로 화면을 두 패널로 분할
+      var w = innerWidth, h = innerHeight, cx = w / 2, cy = h / 2, a = 41 * Math.PI / 180;
+      var dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx, R = Math.hypot(w, h) * 1.2;
+      // 패널 박스를 화면보다 크게(상하좌우 1화면씩) 잡아 이동 중 박스 가장자리가 보이지 않게 함
+      function poly(s) { return 'polygon(' + [[cx - dx * R, cy - dy * R], [cx + dx * R, cy + dy * R], [cx + dx * R + s * nx * R, cy + dy * R + s * ny * R], [cx - dx * R + s * nx * R, cy - dy * R + s * ny * R]].map(function (p) { return (p[0] + w).toFixed(1) + 'px ' + (p[1] + h).toFixed(1) + 'px'; }).join(',') + ')'; }
+      var A = L.querySelector('.ld-a'), Bp = L.querySelector('.ld-b'), d = Math.hypot(w, h) * 0.62;
+      [A, Bp].forEach(function (el) { el.style.left = -w + 'px'; el.style.top = -h + 'px'; el.style.width = 3 * w + 'px'; el.style.height = 3 * h + 'px'; el.style.right = el.style.bottom = 'auto'; });
+      A.style.clipPath = A.style.webkitClipPath = poly(-1); Bp.style.clipPath = Bp.style.webkitClipPath = poly(1);
+      L.style.setProperty('--ax', (-nx * d).toFixed(1) + 'px'); L.style.setProperty('--ay', (-ny * d).toFixed(1) + 'px');
+      L.style.setProperty('--bx', (nx * d).toFixed(1) + 'px'); L.style.setProperty('--by', (ny * d).toFixed(1) + 'px');
+    }
+    geom(); addEventListener('resize', function () { if (!ended) geom(); });
+    function setP(v) { prog = Math.max(prog, Math.min(1, v)); bar.style.strokeDashoffset = (100 - prog * 100).toFixed(2); }
+    (function tick() { if (ended) return; if (!ready && !hold) setP(0.92 * (1 - Math.exp(-(performance.now() - t0) / 1100))); requestAnimationFrame(tick); })();
+    function exit() {
+      if (ended) return; ended = true; setP(1);
+      if (reduce) { L.classList.add('done'); B.classList.remove('loading'); return; }
+      setTimeout(function () { L.classList.add('ld-exit'); }, 260);
+      setTimeout(function () { B.classList.remove('loading'); }, 820);
+      setTimeout(function () { L.classList.add('done'); }, 1500);
+    }
+    window.__hqLoader = { set: setP, exit: exit };
+    window.__hqLoaderDone = function () { ready = true; if (!hold) { var wait = Math.max(0, 700 - (performance.now() - t0)); setTimeout(exit, wait); } };
+  })();
+  </script>
 
   <!-- 헤더 -->
   <header id="header">
     <a class="brand" href="#top" aria-label="주식회사 에이치큐 High Quality 홈">
-      <img class="brand-emblem" src="assets/ci/hq-emblem.svg?v=20261201c" alt="HQ" width="66" height="33" />
+      <img class="brand-emblem" src="assets/ci/hq-emblem.svg?v=20261201d" alt="HQ" width="66" height="33" />
       <span class="brand-word">High Quality</span>
     </a>
     <div class="hud">
@@ -131,7 +175,7 @@
     <section class="hero" id="hero">
       <p class="kicker">HIGH-QUALITY · Hi-Tech Plant Construction</p>
       <h1><span>하이테크 플랜트 데이터센터</span><span>품질로 완성합니다</span></h1>
-      <p class="lead">배관 · 소방 · 외조기 · 덕트 · 철골 · 전기 · 제어 · 시스템실링 · DCC<br/>초순수 · 폐수 · PCW · BULK GAS · S-GAS · 케미컬</p>
+      <p class="lead">배관 · 소방 · 외조기 · 덕트 · 철골 · 전기 · 제어 · 시스템실링 · DCC<span class="sep-m"> · </span><br/>초순수 · 폐수 · PCW · BULK GAS · S-GAS · 케미컬</p>
       <p class="scroll-hint"><span class="mouse"></span>스크롤하여 탐색</p>
     </section>
 
@@ -225,6 +269,6 @@
   </main>
 
   <noscript><p class="noscript">이 페이지의 3D 스토리는 JavaScript가 필요합니다.</p></noscript>
-  <script type="module" src="js/main.js?v=20261201c"></script>
+  <script type="module" src="js/main.js?v=20261201d"></script>
 </body>
 </html>
