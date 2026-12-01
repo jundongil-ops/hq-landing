@@ -14,8 +14,8 @@ export const BRAND = {
   black: '#0B0B0C',
   white: '#FFFFFF',
   // CI 이미지 우선순위: 첫 번째로 로드에 성공한 파일을 사용합니다.
-  ciCandidates: ['assets/ci/hq-ci-transparent.png?v=20261201f', 'assets/ci/hq-ci-transparent.svg?v=20261201f', 'assets/ci/hq-ci.svg?v=20261201f'],
-  ciDarkCandidates: ['assets/ci/hq-ci-white.svg?v=20261201f'], // 어두운 배경(푸터)용 반전 CI
+  ciCandidates: ['assets/ci/hq-ci-transparent.png?v=20261201g', 'assets/ci/hq-ci-transparent.svg?v=20261201g', 'assets/ci/hq-ci.svg?v=20261201g'],
+  ciDarkCandidates: ['assets/ci/hq-ci-white.svg?v=20261201g'], // 어두운 배경(푸터)용 반전 CI
 };
 
 export const BUILDING = {

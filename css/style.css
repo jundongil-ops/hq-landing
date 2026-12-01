@@ -7,9 +7,12 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:auto;-webkit-text-size-adjust:100%}
-body{margin:0;font-family:var(--font);color:var(--ink);background:var(--paper);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body{margin:0;font-family:var(--font);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+/* 가로 넘침 방지: body 의 overflow-x:hidden 은 일부 인앱 웹뷰(iOS/안드로이드)에서 세로 터치 스크롤을 막는 원인이 되므로 clip 사용(미지원 브라우저는 생략 — 가로 넘침 없음 확인됨) */
+@supports (overflow:clip){html,body{overflow-x:clip}}
+html,body{height:auto;min-height:100%;overscroll-behavior-y:auto}
 .r{color:var(--red);font-weight:inherit}
-#scene{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;display:block;z-index:0;touch-action:pan-y}
+#scene{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;display:block;z-index:0;touch-action:pan-y;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 /* 오프닝 배경: 백색 도면(CAD 그리드) + 상부 브러시드 SUS */
 #backdrop{position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:#F3F4F6;
   background-image:
@@ -365,6 +368,18 @@ body.is-night #overlay::before{background:radial-gradient(ellipse at 50% 45%,rgb
   .finale-cta .btn{height:40px;font-size:13px;padding:0 14px}
   .ld-hq{width:min(52vw,max(220px,64vh))}
 }
+
+/* 터치 스크롤 보장: 오버레이 카드/인스펙터는 터치를 가로채지 않음(내부 스크롤러가 제스처를 먹어 페이지가 안 움직이는 문제 방지) */
+@media (pointer:coarse),(max-width:900px){
+  .inspector,.stage-card,.hero,.leaders,#pins{pointer-events:none !important}
+  .inspector{overflow:hidden}
+}
+/* 3D 미지원/로딩 실패 시: 정적 히어로 + 본문 섹션이 그대로 스크롤되는 폴백 */
+body.no3d #track{height:100svh;height:100vh}
+body.no3d #overlay{position:absolute;inset:0 0 auto 0;height:100vh;height:100svh}
+body.no3d .stage-card,body.no3d .finale,body.no3d .dots,body.no3d .inspector,body.no3d .leaders{display:none}
+body.no3d .hero{pointer-events:auto}
+body.no3d #scene{display:none}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
 }

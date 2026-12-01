@@ -2,14 +2,14 @@
  * main.js — 렌더러/씬/루프, 스크롤 진행률 매핑, 레이어 가시성, 유체·탱크·순환 연출, 야간(X-ray) 무드, UX 제어
  */
 import * as THREE from 'three';
-import { BUILDING, STAGES, CAMERA_KEYS, QUALITY } from './config.js?v=20261201f';
-import { LayerSet, smooth, clamp01, setAOLevels } from './lib.js?v=20261201f';
-import { buildGround, buildStructure, buildArch, dims } from './building.js?v=20261201f';
-import { buildElectrical, buildFire, buildControl, buildHVAC, buildPiping, buildDucts, buildUtilities, buildMainPipe, buildTank, buildFluid, buildCeiling, buildDCC, buildLineMarkers, buildPump } from './systems.js?v=20261201f';
-import { buildFlowNetwork } from './flow.js?v=20261201f';
-import { buildLiveNetwork } from './live.js?v=20261201f';
-import { CameraRig } from './camera.js?v=20261201f';
-import { UI, loadCI, stageIndexAt } from './ui.js?v=20261201f';
+import { BUILDING, STAGES, CAMERA_KEYS, QUALITY } from './config.js?v=20261201g';
+import { LayerSet, smooth, clamp01, setAOLevels } from './lib.js?v=20261201g';
+import { buildGround, buildStructure, buildArch, dims } from './building.js?v=20261201g';
+import { buildElectrical, buildFire, buildControl, buildHVAC, buildPiping, buildDucts, buildUtilities, buildMainPipe, buildTank, buildFluid, buildCeiling, buildDCC, buildLineMarkers, buildPump } from './systems.js?v=20261201g';
+import { buildFlowNetwork } from './flow.js?v=20261201g';
+import { buildLiveNetwork } from './live.js?v=20261201g';
+import { CameraRig } from './camera.js?v=20261201g';
+import { UI, loadCI, stageIndexAt } from './ui.js?v=20261201g';
 
 const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
 const isMobile = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
@@ -132,7 +132,11 @@ function zoomAt(pp) { // 세로 화면 거리 보정 (키프레임 m.zoom 선형
 /* ───────── Scroll ↔ progress ───────── */
 const track = document.getElementById('track');
 let trackRange = 1;
-const measure = () => { trackRange = Math.max(1, track.offsetTop + track.offsetHeight - innerHeight); };
+const measure = () => {
+  // 스크롤 스페이서가 0/과소로 계산되는 환경(svh 미지원·레이아웃 지연) 방지: 최소 높이 보장 (PC 는 1500vh 그대로)
+  if (track.offsetHeight < innerHeight * 8) track.style.height = (innerHeight * 15) + 'px'; else if (track.style.height && track.offsetHeight > innerHeight * 8) track.style.height = '';
+  trackRange = Math.max(1, track.offsetTop + track.offsetHeight - innerHeight);
+};
 const scrollProgress = () => clamp01(scrollY / trackRange);
 const scrollToProgress = (p, smoothScroll = true) => {
   window.scrollTo({ top: p * trackRange, behavior: smoothScroll && !mqReduce.matches ? 'smooth' : 'auto' });
@@ -142,6 +146,51 @@ const ui = new UI({
   onJump: (i) => { stopAuto(); const s = STAGES[i]; scrollToProgress(i === STAGES.length - 1 ? 1 : (s.start + s.end) / 2); },
 });
 loadCI();
+
+/* ───────── 터치 스크롤 워치독: 네이티브 터치 스크롤이 먹통인 기기에서만 JS 스크롤로 자동 대체 ─────────
+   정상 기기는 패시브 리스너로 관찰만 함. 손가락을 60px 이상 끌었고 끝난 뒤 0.45초가 지나도 scrollY 가 전혀 변하지 않는 제스처가
+   3회 연속이면 수동 모드(touchmove 로 직접 scrollTo + 관성)로 전환. 한 번이라도 정상 스크롤되면 카운트 초기화. */
+(function touchWatchdog() {
+  if (!matchMedia('(pointer: coarse)').matches && !('ontouchstart' in window)) return;
+  let g = null, fails = 0, manual = false, vel = 0, lastY = 0, lastT = 0, fling = 0;
+  const maxY = () => Math.max(0, document.documentElement.scrollHeight - innerHeight);
+  const go = (y) => window.scrollTo(0, Math.max(0, Math.min(maxY(), y)));
+  addEventListener('touchstart', (e) => {
+    cancelAnimationFrame(fling);
+    const t = e.touches[0]; g = { y: t.clientY, sy: scrollY, moved: 0, ok: false };
+    lastY = t.clientY; lastT = performance.now(); vel = 0;
+  }, { passive: true });
+  addEventListener('touchmove', (e) => {
+    if (!g) return;
+    g.moved = Math.max(g.moved, Math.abs(e.touches[0].clientY - g.y));
+    if (Math.abs(scrollY - g.sy) > 3) g.ok = true;
+  }, { passive: true });
+  addEventListener('touchend', () => {
+    const cur = g; g = null;
+    if (!cur || manual) return;
+    setTimeout(() => {
+      if (cur.ok || Math.abs(scrollY - cur.sy) > 3) { fails = 0; return; }
+      if (cur.moved > 60 && maxY() > 0 && ++fails >= 3) enableManual();
+    }, 450);
+  }, { passive: true });
+  function enableManual() {
+    manual = true; document.documentElement.classList.add('touch-manual');
+    canvas.style.touchAction = 'none';
+    let y0 = 0, sy0 = 0;
+    addEventListener('touchstart', (e) => { cancelAnimationFrame(fling); y0 = e.touches[0].clientY; sy0 = scrollY; lastY = y0; lastT = performance.now(); vel = 0; }, { passive: true });
+    addEventListener('touchmove', (e) => {
+      if (e.target.closest?.('a,button,input,textarea')) return;
+      const y = e.touches[0].clientY, now = performance.now();
+      e.preventDefault(); go(sy0 + (y0 - y));
+      vel = 0.8 * vel + 0.2 * ((lastY - y) / Math.max(1, now - lastT)); lastY = y; lastT = now;
+    }, { passive: false });
+    addEventListener('touchend', () => {
+      let v = vel * 16;
+      const step = () => { if (Math.abs(v) < 0.4) return; go(scrollY + v); v *= 0.95; fling = requestAnimationFrame(step); };
+      step();
+    }, { passive: true });
+  }
+})();
 
 /* ───────── Autoplay / Pause ───────── */
 const btnAuto = document.getElementById('btnAuto');

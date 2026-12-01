@@ -6,9 +6,9 @@
  *              [0.6,4.4] 배관 밴드 A / [5.6,9.4] 배관 밴드 B / [10.4,14.6] 외곽
  */
 import * as THREE from 'three';
-import { BUILDING as B, QUALITY } from './config.js?v=20261201f';
-import { Batch, GEO, pipeRun, addBands, makeBrushedSUS, makeSpangleMap } from './lib.js?v=20261201f';
-import { dims } from './building.js?v=20261201f';
+import { BUILDING as B, QUALITY } from './config.js?v=20261201g';
+import { Batch, GEO, pipeRun, addBands, makeBrushedSUS, makeSpangleMap } from './lib.js?v=20261201g';
+import { dims } from './building.js?v=20261201g';
 
 const C = B.colors;
 const P = C.pipes;
