@@ -88,6 +88,7 @@ export const BUILDING = {
   weldX: -2.5,
   supportX: 2,
   supportSpacing: 7,  // 시방서 횡주배관 SUPPORT SPAN — 600A (DN600) = 7.0 m
+  vent: { x: -29.0, start: 0.834, end: 0.850 },  // 본관 상부 벤트 · 기수압 테스트
   tank: { x: 22.5, z: -7.5, r: 1.75, h: 3.4, skirt: 1.1 },
   // 순환 배관망: 공급 입상관(탱크 옆) / 환수 하강관(서측 끝) — 탱크 → 펌프 → 입상관 → 층별 헤더 → 분기 → 하강관 → 1번 배관 → 탱크
   loop: { riserX: 24.6, riserZ: -4.2, pumpZ: -4.2, downX: -34.0 },
@@ -110,12 +111,12 @@ export const TRADE_COLORS = {
 
 /* 레이어 가시성 프리셋 (0 = 숨김, 1 = 완전 표시). 값은 시간 기반으로 부드럽게 보간됩니다. */
 const UTIL = { upw: 1, waste: 1, pcw: 1, bulk: 1, sgas: 1, chem: 1 };
-const ALL = { steel: 1, electrical: 1, fire: 1, control: 1, hvac: 1, piping: 1, duct: 1, ceiling: 1, dcc: 1, ...UTIL, arch: 1, mainPipe: 1, fluid: 0, net: 0, tank: 1, workers: 1 };
+const ALL = { steel: 1, electrical: 1, fire: 1, control: 1, hvac: 1, piping: 1, duct: 1, ceiling: 1, dcc: 1, ...UTIL, arch: 1, mainPipe: 1, fluid: 0, net: 0, tank: 1, loopPipe: 1, workers: 1 };
 const tradeVis = (t) => {
   const v = {
     steel: 0.16, electrical: 0.05, fire: 0.04, control: 0.05, hvac: 0.05, piping: 0.035,
     duct: 0.04, ceiling: 0.05, dcc: 0.05, upw: 0.04, waste: 0.04, pcw: 0.04, bulk: 0.04, sgas: 0.04, chem: 0.04,
-    arch: 0.08, mainPipe: 0.06, fluid: 0, net: 0, tank: 0.06, workers: 0,
+    arch: 0.08, mainPipe: 0.06, fluid: 0, net: 0, tank: 0.06, loopPipe: 0.06, workers: 0,
   };
   v[t] = 1;
   if (t === 'piping') { v.mainPipe = 1; v.tank = 1; }
@@ -123,9 +124,9 @@ const tradeVis = (t) => {
   if (t === 'duct') v.hvac = 0.22;
   return v;
 };
-const INSPECT = { steel: 0.5, electrical: 0.14, fire: 0.14, control: 0.14, hvac: 0.14, piping: 0.5, duct: 0.14, ceiling: 0.1, dcc: 0.12, upw: 0.12, waste: 0.12, pcw: 0.14, bulk: 0.12, sgas: 0.1, chem: 0.12, arch: 0.12, mainPipe: 1, fluid: 0, net: 0, tank: 0.5, workers: 1 };
-const XRAY = { steel: 0.14, electrical: 0.04, fire: 0.04, control: 0.04, hvac: 0.04, piping: 0.07, duct: 0.05, ceiling: 0.04, dcc: 0.05, upw: 0.05, waste: 0.05, pcw: 0.06, bulk: 0.05, sgas: 0.04, chem: 0.05, arch: 0.05, mainPipe: 0.22, fluid: 1, net: 0, tank: 0.55, workers: 0.2 };
-const RECIRC = { steel: 0.2, electrical: 0.03, fire: 0.03, control: 0.03, hvac: 0.05, piping: 0.06, duct: 0.05, ceiling: 0.05, dcc: 0.08, upw: 0.05, waste: 0.04, pcw: 0.06, bulk: 0.05, sgas: 0.03, chem: 0.04, arch: 0.07, mainPipe: 0.12, fluid: 0, net: 1, tank: 0.85, workers: 0 };
+const INSPECT = { steel: 0.5, electrical: 0.14, fire: 0.14, control: 0.14, hvac: 0.14, piping: 0.5, duct: 0.14, ceiling: 0.1, dcc: 0.12, upw: 0.12, waste: 0.12, pcw: 0.14, bulk: 0.12, sgas: 0.1, chem: 0.12, arch: 0.12, mainPipe: 1, fluid: 0, net: 0, tank: 0.5, loopPipe: 0.5, workers: 1 };
+const XRAY = { steel: 0.14, electrical: 0.04, fire: 0.04, control: 0.04, hvac: 0.04, piping: 0.07, duct: 0.05, ceiling: 0.04, dcc: 0.05, upw: 0.05, waste: 0.05, pcw: 0.06, bulk: 0.05, sgas: 0.04, chem: 0.05, arch: 0.05, mainPipe: 0.22, fluid: 1, net: 0, tank: 0.55, loopPipe: 0.45, workers: 0.2 };
+const RECIRC = { steel: 0.28, electrical: 0.03, fire: 0.03, control: 0.03, hvac: 0.05, piping: 0.06, duct: 0.05, ceiling: 0.05, dcc: 0.08, upw: 0.05, waste: 0.04, pcw: 0.06, bulk: 0.05, sgas: 0.03, chem: 0.04, arch: 0.08, mainPipe: 0.12, fluid: 0, net: 1, tank: 0.85, loopPipe: 0.0, workers: 0 };
 
 export const STAGES = [
   { id: 'overview', group: '오프닝', start: 0.00, end: 0.03, ko: '전체 조망', en: 'Overview', card: false, vis: ALL,
@@ -180,16 +181,18 @@ export const STAGES = [
     desc: '지지 간격 · 서포트 형식 · 고정 상태' },
 
   { id: 'zoomout', line1: true, group: '유체 순환', start: 0.79, end: 0.81, ko: '현장 스케일', en: 'Site Scale', vis: { ...ALL, electrical: 0.25, fire: 0.25, control: 0.25, hvac: 0.25, piping: 0.45, duct: 0.3, ceiling: 0.3, dcc: 0.3, upw: 0.25, waste: 0.25, pcw: 0.3, bulk: 0.25, sgas: 0.2, chem: 0.25, arch: 0.3 },
-    desc: '1번 배관, 설비, 작업자 스케일' },
-  { id: 'inpipe', group: '유체 순환', start: 0.81, end: 0.845, ko: '1번 배관 내부', en: 'Inside Line No.1', vis: { ...XRAY, mainPipe: 0.45, steel: 0.2 },
+    desc: '배관, 설비, 작업자 스케일' },
+  { id: 'inpipe', group: '유체 순환', start: 0.81, end: 0.834, ko: '배관 내부', en: 'Inside the Pipe', vis: { ...XRAY, mainPipe: 0.45, steel: 0.2 },
     desc: '배관 내부 진입, 냉각수 유동' },
-  { id: 'flow', group: '유체 순환', start: 0.845, end: 0.88, ko: '유체 흐름', en: 'Fluid Flow · X-ray', vis: XRAY,
-    desc: '1번 배관 → 기계실 유체 이동' },
-  { id: 'tank', group: '유체 순환', start: 0.88, end: 0.91, ko: '기계실 압력용기', en: 'SUS Pressure Vessel', vis: { ...XRAY, tank: 0.7 },
+  { id: 'vent', group: '유체 순환', start: 0.834, end: 0.850, ko: '기수압 테스트', en: 'Hydrostatic / Pneumatic Test', vis: { ...XRAY, mainPipe: 0.55, steel: 0.18 },
+    desc: '벤트 게이지 확인' },
+  { id: 'flow', group: '유체 순환', start: 0.850, end: 0.878, ko: '유체 흐름', en: 'Fluid Flow · X-ray', vis: XRAY,
+    desc: '배관 → 기계실 유체 이동' },
+  { id: 'tank', group: '유체 순환', start: 0.878, end: 0.906, ko: '기계실 압력용기', en: 'SUS Pressure Vessel', vis: { ...XRAY, tank: 0.7, loopPipe: 0.55 },
     desc: 'SUS 압력용기 도달, 펌프 가동' },
-  { id: 'recirc', group: '유체 순환', start: 0.91, end: 0.96, ko: '전체 배관 순환', en: 'Closed-Loop Recirculation', vis: RECIRC,
-    desc: '압력용기 → 입상관 → 헤더 → 환수 → 1번 배관' },
-  { id: 'finale', group: '엔딩', start: 0.96, end: 1.00, ko: 'High Quality', en: 'HQ', card: false, vis: { ...RECIRC, steel: 0.32, arch: 0.12, hvac: 0.12, tank: 0.9 },
+  { id: 'recirc', group: '유체 순환', start: 0.906, end: 0.962, ko: '전체 배관 순환', en: 'Closed-Loop Recirculation', vis: RECIRC,
+    desc: '압력용기 → 입상관 → 헤더 → 환수 → 배관' },
+  { id: 'finale', group: '엔딩', start: 0.962, end: 1.00, ko: 'High Quality', en: 'HQ', card: false, vis: { ...RECIRC, steel: 0.32, arch: 0.12, hvac: 0.12, tank: 0.9 },
     desc: 'High-Quality of Hi-Tech, all partner all win-win' },
 ];
 
@@ -250,27 +253,32 @@ export const CAMERA_KEYS = [
   { p: 0.784, pos: [-1.0, 3.4, -1.8], target: [2.0, 1.25, 2.5], fov: 48 },
   { p: 0.805, pos: [-13.5, 3.3, -1.2], target: [-3, 1.2, 3.2], fov: 58 },
   { p: 0.816, pos: [-17.5, 3.6, -1.5], target: [-6, 1.3, 3.0], fov: 58 },
-  // ── 1번 배관 내부
-  { p: 0.829, pos: [-41, 3.0, 4.6], target: [-34, 2.0, 2.5], fov: 55 },
-  { p: 0.837, pos: [-37.0, 2.17, 2.5], target: [-30, 2.03, 2.5], fov: 66 },
-  { p: 0.842, pos: [-34.0, 2.17, 2.5], target: [-27, 2.03, 2.5], fov: 72 },
-  { p: 0.848, pos: [-29.5, 2.17, 2.5], target: [-22.5, 2.03, 2.5], fov: 72 },
-  { p: 0.854, pos: [-25.0, 2.17, 2.5], target: [-18, 2.03, 2.5], fov: 70 },
-  // ── X-ray 유체 흐름
-  { p: 0.868, pos: [-30, 18, 30], target: [-10, 2, 1], fov: 50 },
-  { p: 0.885, pos: [2, 22, 38], target: [14, 2, -3], fov: 50 },
+  // ── 배관 내부 진입
+  { p: 0.822, pos: [-41, 3.0, 4.6], target: [-34, 2.0, 2.5], fov: 55 },
+  { p: 0.828, pos: [-36.2, 2.17, 2.5], target: [-31.0, 2.05, 2.5], fov: 66 },
+  { p: 0.833, pos: [-32.6, 2.17, 2.5], target: [-29.3, 2.08, 2.5], fov: 66 },
+  // ── 벤트 기수압 테스트 (내부에서 게이지를 올려다봄 → 외부 확인)
+  { p: 0.836, pos: [-30.9, 2.14, 2.5], target: [-29.0, 2.40, 2.5], fov: 60 },
+  { p: 0.841, pos: [-30.25, 2.16, 2.36], target: [-29.0, 2.62, 2.5], fov: 52 },
+  { p: 0.846, pos: [-30.7, 3.15, 1.45], target: [-29.0, 2.88, 2.5], fov: 46 },
+  // ── 내부 주행 재개 → X-ray 유체 흐름
+  { p: 0.852, pos: [-27.6, 2.17, 2.5], target: [-21.5, 2.03, 2.5], fov: 70 },
+  { p: 0.860, pos: [-23.0, 2.17, 2.5], target: [-17.0, 2.03, 2.5], fov: 70 },
+  { p: 0.870, pos: [-28, 16, 28], target: [-8, 2, 2], fov: 50 },
+  { p: 0.884, pos: [2, 22, 38], target: [14, 2, -3], fov: 50 },
   // ── 기계실 압력용기 + 펌프
-  { p: 0.897, pos: [32, 7.4, -22.5], target: [22.5, 3.1, -7.0], fov: 48 },
-  { p: 0.910, pos: [30.5, 5.4, -18], target: [23.2, 2.7, -6.2], fov: 48 },
-  // ── 공급 입상관 수직 상승 (시야는 건물·입상관을 유지, 하늘로 빠지지 않게)
-  { p: 0.914, pos: [26.0, 3.0, -2.2], target: [25.3, 28, -3.4], fov: 62 },
-  { p: 0.922, pos: [26.0, 22, -2.2], target: [25.0, 36, -3.0], fov: 58 },
-  // ── 시네마틱 풀백 · 순환 (recirc 중반부터 전체 배관망이 보이게)
-  { p: 0.930, pos: [40, 38, -32], target: [4, 16, 0], fov: 50 },
-  { p: 0.942, pos: [62, 52, -64], target: [0, 14, 0], fov: 44 },
-  { p: 0.961, pos: [78, 48, -82], target: [-2, 15, 2], fov: 42 },
+  { p: 0.894, pos: [32, 7.4, -22.5], target: [22.5, 3.1, -7.0], fov: 48 },
+  { p: 0.904, pos: [30.5, 5.4, -18], target: [23.2, 2.7, -6.2], fov: 48 },
+  // ── 공급 입상관: 하부에서 유체를 따라 상승 (측면 시야로 전 구간 보이게)
+  { p: 0.908, pos: [32.8, 2.3, 5.2], target: [24.6, 1.8, -4.2], fov: 52 },
+  { p: 0.918, pos: [33.6, 8.0, 5.8], target: [24.6, 9.2, -4.2], fov: 50 },
+  { p: 0.928, pos: [34.4, 16.5, 6.2], target: [24.6, 18.0, -4.2], fov: 50 },
+  { p: 0.938, pos: [35.0, 26.8, 6.6], target: [24.6, 29.0, -4.2], fov: 52 },
+  // ── 풀백 · 순환 배관망 전체 글로우
+  { p: 0.948, pos: [48, 38, -30], target: [4, 16, 0], fov: 48 },
+  { p: 0.960, pos: [72, 48, -72], target: [0, 16, 2], fov: 44 },
   // ── 엔딩
-  { p: 0.981, pos: [92, 56, -96], target: [0, 30, 0], fov: 42 },
+  { p: 0.978, pos: [92, 56, -96], target: [0, 30, 0], fov: 42 },
   { p: 1.000, pos: [102, 60, -102], target: [0, 38, 0], fov: 42 },
 ];
 

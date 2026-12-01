@@ -104,7 +104,7 @@ buildUtilities(layers);
 buildPiping(layers);
 buildCeiling(layers);
 buildDCC(layers);
-const { anchors } = buildMainPipe(layers);
+const { anchors, updateVent } = buildMainPipe(layers);
 buildLineMarkers(layers);
 const tank = buildTank(layers);
 buildPump(layers);
@@ -112,7 +112,7 @@ buildWorkers(layers);
 const fluid = buildFluid(layers);
 const net = buildFlowNetwork(scene, { mobile: !HIGH });
 const nightEl = document.getElementById('night');
-const VIS_KEYS = ['steel', 'electrical', 'fire', 'control', 'hvac', 'piping', 'duct', 'ceiling', 'dcc', 'upw', 'waste', 'pcw', 'bulk', 'sgas', 'chem', 'arch', 'mainPipe', 'fluid', 'net', 'tank', 'workers'];
+const VIS_KEYS = ['steel', 'electrical', 'fire', 'control', 'hvac', 'piping', 'duct', 'ceiling', 'dcc', 'upw', 'waste', 'pcw', 'bulk', 'sgas', 'chem', 'arch', 'mainPipe', 'fluid', 'net', 'tank', 'loopPipe', 'workers'];
 const vis = Object.fromEntries(VIS_KEYS.map((k) => [k, 1]));
 vis.fluid = 0; vis.net = 0;
 
@@ -240,21 +240,22 @@ function frame() {
   // 그림자: 레이어 전환 중일 때만 갱신
   if (useShadows && (changing || lastShadow < 0)) { renderer.shadowMap.needsUpdate = true; lastShadow = 1; }
 
-  // 유체: 1번 배관 내부 진입(0.79~) → 기계실 탱크 도달(0.868)
-  const fill = 0.32 * smooth(0.81, 0.84, p) + 0.68 * smooth(0.845, 0.878, p);
+  // 유체: 배관 내부 진입 → 벤트 통과 → 기계실 탱크 도달
+  const fill = 0.28 * smooth(0.81, 0.833, p) + 0.72 * smooth(0.848, 0.875, p);
   fluid.update(animTime, fill, vis.fluid);
-  const level = 0.88 * smooth(0.875, 0.905, p);
-  // 순환: 압력용기 → 펌프 → 입상관 → 헤더 → 분기 → 하강관 → 1번 배관 → 압력용기
-  const reveal = smooth(0.91, 0.955, p);
+  if (updateVent) updateVent(animTime, p);
+  const level = 0.88 * smooth(0.872, 0.902, p);
+  // 순환: 입상관 상승 구간에 먼저 채운 뒤 나머지 배관망을 채움
+  const recT = smooth(0.906, 0.952, p);
+  const reveal = recT < 0.38 ? (recT / 0.38) * 0.16 : 0.16 + ((recT - 0.38) / 0.62) * 0.84;
   net.update(animTime, reveal, vis.net);
-  const arrive = smooth(0.875, 0.892, p) * (1 - smooth(0.91, 0.925, p));
-  const loopPulse = smooth(0.915, 0.94, p) * (0.5 + 0.5 * Math.sin(animTime * 2.6));
-  const glow = Math.max(arrive * (0.75 + 0.25 * Math.sin(animTime * 4)), loopPulse * 0.85);
+  const arrive = smooth(0.872, 0.890, p) * (1 - smooth(0.906, 0.920, p));
+  const loopPulse = smooth(0.908, 0.945, p) * (0.65 + 0.35 * Math.sin(animTime * 2.6));
+  const glow = Math.max(arrive * (0.75 + 0.25 * Math.sin(animTime * 4)), loopPulse * 1.05);
   tank.setFill(level, glow);
   tank.shellMat.emissive.setRGB(0.07, 0.08, 0.1).multiplyScalar(glow * 0.55);
-  // 야간(X-ray) 무드: 하늘 → 딥 네이비, 지면·조명 디밍
-  // X-ray 구간만 잠시 디밍하고, 순환·엔딩은 히어로와 같은 SUS 실버로 복귀
-  const night = smooth(0.886, 0.912, p) * (1 - smooth(0.915, 0.938, p));
+  // 야간(X-ray) 무드: 하늘 → 딥 네이비. 순환 상승이 시작되기 전에 실버로 복귀
+  const night = smooth(0.868, 0.890, p) * (1 - smooth(0.896, 0.908, p));
   if (Math.abs(night - (nightEl._v ?? -1)) > 1e-3) {
     nightEl._v = night;
     nightEl.style.opacity = night.toFixed(3);
@@ -263,6 +264,11 @@ function frame() {
     sun.intensity = sunBase * (1 - 0.6 * night);
     scene.fog.color.copy(fogDay).lerp(fogNight, night);
     document.body.classList.toggle('is-night', night > 0.5);
+  }
+  const recircLit = smooth(0.906, 0.918, p) * (1 - smooth(0.962, 0.980, p));
+  if (recircLit > 0.001) {
+    hemi.intensity = hemiBase * (1 - 0.5 * (nightEl._v ?? 0)) * (1 + 0.22 * recircLit);
+    sun.intensity = sunBase * (1 - 0.6 * (nightEl._v ?? 0)) * (1 + 0.12 * recircLit);
   }
 
   document.body.classList.toggle('past', scrollY > trackRange + innerHeight * 0.3);

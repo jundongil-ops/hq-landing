@@ -374,9 +374,17 @@ export function buildMainPipe(layers) {
     m.castShadow = true; m.userData.caster = true;
     group.add(m); return m;
   };
-  // 메인 런 (-X 끝은 개방 → 카메라가 배관 내부로 진입)
-  const len1 = M.x1 - M.x0;
-  cylX(r, r, len1, (M.x0 + M.x1) / 2, 40, true);
+  // 메인 런 (-X 끝은 개방 → 카메라가 배관 내부로 진입). 벤트 위치에서 티로 분할.
+  const ventX = B.vent.x, teeHalf = 0.26;
+  cylX(r, r, (ventX - teeHalf) - M.x0, (M.x0 + ventX - teeHalf) / 2, 40, true);
+  cylX(r, r, M.x1 - (ventX + teeHalf), (ventX + teeHalf + M.x1) / 2, 40, true);
+  // 티 구간: 크라운(월드 +Y)은 로컬 theta=3π/2. 그 자리에 벤트 분기관 구멍을 냄.
+  const hole = 2 * Math.asin(Math.min(0.92, 0.10 / r));
+  const teeGeo = new THREE.CylinderGeometry(r, r, teeHalf * 2, 40, 1, true, Math.PI * 1.5 + hole / 2, Math.PI * 2 - hole);
+  const tee = new THREE.Mesh(teeGeo, paint);
+  tee.quaternion.copy(toX); tee.position.set(ventX, y, zc);
+  tee.castShadow = true; tee.userData.caster = true;
+  group.add(tee);
   // 엘보 + 기계실 방향 런
   const parts = new Batch(GEO.cyl, paint), balls = new Batch(GEO.sphere, paint);
   parts.seg([M.x1, y, zc], [M.x1, y, T.z], r, 0xffffff);
@@ -482,6 +490,8 @@ export function buildMainPipe(layers) {
     if (x > M.x0 + 0.5 && x < M.x1 - 0.5) idBands.seg([x - 0.08, y, zc], [x + 0.08, y, zc], r * 1.08, '#0B5C3A');
   }
   group.add(idBands.build());
+  // ── 벤트 + 기수압 테스트 게이지 (본관 상부)
+  const ventKit = buildVentStack(layers, group, { x: ventX, y, z: zc, r });
   layers.add('mainPipe', group);
 
   return {
@@ -493,9 +503,126 @@ export function buildMainPipe(layers) {
       support: new THREE.Vector3(B.supportX, beamTop + 0.02, zc - 0.15),
       shoe: new THREE.Vector3(B.supportX, padTop + 0.05, zc - 0.02),
       base: new THREE.Vector3(B.supportX, 0.04, zc - 0.21),
-      line1: [-12.5, -20, -4.8, 5, -28, 13].map((x) => new THREE.Vector3(x, y + r + 0.02, zc)),
+      vent: new THREE.Vector3(ventX, y + r + 0.22, zc),
+      gauge: new THREE.Vector3(ventX - 0.12, y + r + 0.42, zc),
+      line1: [-12.5, -20, -4.8, 5, -33, 13].map((x) => new THREE.Vector3(x, y + r + 0.02, zc)),
+    },
+    updateVent: ventKit.update,
+  };
+}
+
+/** 본관 크라운 벤트 노즐 + 테스트 밸브 + 다이어그램 압력 게이지(바늘 애니메이션) */
+function buildVentStack(layers, group, { x, y, z, r }) {
+  const sus = layers.material('mainPipe', { color: C.susBright, roughness: 0.18, metalness: 0.95, envMapIntensity: 1.2, emissive: 0x000000 });
+  const body = layers.material('mainPipe', { color: '#3A4148', roughness: 0.45, metalness: 0.55, envMapIntensity: 0.6, emissive: 0x000000 });
+  const stemM = layers.material('mainPipe', { color: '#C5CAD0', roughness: 0.25, metalness: 0.85, envMapIntensity: 0.9, emissive: 0x000000 });
+  const cyl = new Batch(GEO.cyl, sus), box = new Batch(GEO.box, body), ball = new Batch(GEO.sphere, body);
+  const neckR = 0.072, neckH = 0.16;
+  const ny0 = y + r - 0.01, ny1 = ny0 + neckH;
+  cyl.seg([x, ny0, z], [x, ny1, z], neckR, C.sus);                         // 벤트 넥
+  cyl.seg([x, ny1, z], [x, ny1 + 0.03, z], neckR + 0.025, C.susBright);     // 플랜지
+  // 볼 밸브
+  const vy = ny1 + 0.09;
+  ball.sphere([x, vy, z], 0.07, '#3A4148');
+  cyl.seg([x, vy - 0.07, z], [x, vy + 0.08, z], 0.038, '#C5CAD0');
+  box.box(x, vy, z + 0.09, 0.028, 0.028, 0.08, '#C5CAD0');                 // 핸들 축
+  box.box(x, vy, z + 0.15, 0.12, 0.018, 0.045, '#2E353D');                 // 레버
+  // 테스트 니플 (게이지 쪽으로 -X, 약간 아래를 향하게 읽히도록)
+  const gx = x - 0.13, gy = vy + 0.11, gz = z;
+  cyl.seg([x, vy + 0.08, z], [x, gy, z], 0.016, C.sus);
+  cyl.seg([x, gy, z], [gx + 0.04, gy, z], 0.016, C.sus);
+  // 게이지 케이스
+  const faceM = layers.material('mainPipe', {
+    map: makeGaugeFace(), color: 0xffffff, roughness: 0.35, metalness: 0.1,
+    emissive: 0x222018, emissiveMap: makeGaugeFace(), emissiveIntensity: 0.55,
+  });
+  const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.028, 32), stemM);
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(0.082, 32), faceM);
+  // 다이얼이 -X(진입 카메라)와 약간 아래를 향함
+  const gq = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.38, -Math.PI / 2, 0, 'YXZ'));
+  const gRoot = new THREE.Group();
+  gRoot.position.set(gx, gy, gz);
+  gRoot.quaternion.copy(gq);
+  bezel.rotation.x = Math.PI / 2;
+  glass.position.z = 0.016;
+  gRoot.add(bezel, glass);
+  // 바늘 (다이얼 로컬 +Z가 전면). 0 bar = -135°, 풀스케일 25 = +135°
+  const needle = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.062, 0.003), new THREE.MeshBasicMaterial({ color: 0xC2181A }));
+  needle.position.set(0, 0.018, 0.02);
+  needle.geometry.translate(0, 0.02, 0);
+  const nPivot = new THREE.Group();
+  nPivot.add(needle);
+  nPivot.position.z = 0.02;
+  gRoot.add(nPivot);
+  const hub = new THREE.Mesh(new THREE.CircleGeometry(0.008, 16), new THREE.MeshBasicMaterial({ color: 0x1A1A1A }));
+  hub.position.z = 0.022; gRoot.add(hub);
+  group.add(gRoot);
+  // 시험 태그
+  const tagCv = document.createElement('canvas'); tagCv.width = 256; tagCv.height = 96;
+  const tg = tagCv.getContext('2d');
+  tg.fillStyle = '#F5E6A8'; tg.fillRect(0, 0, 256, 96);
+  tg.strokeStyle = '#1A1A1A'; tg.lineWidth = 8; tg.strokeRect(4, 4, 248, 88);
+  tg.fillStyle = '#1A1A1A'; tg.textAlign = 'center'; tg.textBaseline = 'middle';
+  tg.font = 'bold 32px Arial'; tg.fillText('HYDRO TEST', 128, 34);
+  tg.font = 'bold 28px "Noto Sans KR", sans-serif'; tg.fillText('기수압  15 kg/cm²', 128, 68);
+  const tagTex = new THREE.CanvasTexture(tagCv); tagTex.colorSpace = THREE.SRGBColorSpace;
+  const tagMat = layers.material('mainPipe', { map: tagTex, color: 0xffffff, side: THREE.DoubleSide, transparent: true, depthWrite: false }, THREE.MeshBasicMaterial);
+  const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.105), tagMat);
+  tag.position.set(x + 0.04, gy - 0.04, z + 0.20);
+  tag.rotation.y = -0.2;
+  group.add(tag);
+
+  group.add(cyl.build({ cast: true }));
+  group.add(box.build({ cast: true }));
+  group.add(ball.build({ cast: true }));
+
+  const ZERO = (-135 * Math.PI) / 180;
+  const SWEEP = (270 * Math.PI) / 180; // 0→25 kg/cm²
+  const TEST = 15 / 25;                // 시험 압력
+  let shown = 0;
+  return {
+    update(time, p) {
+      const a = B.vent.start, b = B.vent.end;
+      let target = 0.04;
+      if (p >= a && p < b) {
+        const u = Math.max(0, Math.min(1, (p - a - 0.002) / 0.008));
+        target = 0.04 + (TEST - 0.04) * (u * u * (3 - 2 * u));
+      } else if (p >= b) target = TEST;
+      shown += (target - shown) * 0.12;
+      nPivot.rotation.z = ZERO + shown * SWEEP;
     },
   };
+}
+
+function makeGaugeFace() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#F4F1E6'; g.beginPath(); g.arc(128, 128, 126, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#2A2A2A'; g.lineWidth = 6; g.beginPath(); g.arc(128, 128, 118, 0, Math.PI * 2); g.stroke();
+  // 눈금: -135° ~ +135° (캔버스: 0°가 +X, 시계방향). 바늘 0은 위 기준이 아니라 왼쪽 아래.
+  // 다이얼 로컬: +Y가 위, 0 bar는 왼쪽 아래. 각도는 위(12시)=0에서 시계 반대가 -z rot과 맞으려면
+  // 캔버스는 y-down. 12시가 -Y픽셀. 0 bar at 225° screen (왼쪽 아래), 25 at -45° (오른쪽 아래).
+  const cx = 128, cy = 128;
+  for (let i = 0; i <= 25; i++) {
+    const t = i / 25;
+    const ang = Math.PI * 0.75 + t * (Math.PI * 1.5); // 135° to 135°+270°
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    const r0 = i % 5 === 0 ? 72 : 82, r1 = 108;
+    g.strokeStyle = i === 15 ? '#C2181A' : '#1A1A1A';
+    g.lineWidth = i % 5 === 0 ? 4 : 2;
+    g.beginPath(); g.moveTo(cx + ca * r0, cy + sa * r0); g.lineTo(cx + ca * r1, cy + sa * r1); g.stroke();
+    if (i % 5 === 0) {
+      g.fillStyle = i === 15 ? '#C2181A' : '#1A1A1A';
+      g.font = 'bold 18px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(String(i), cx + ca * 58, cy + sa * 58);
+    }
+  }
+  g.fillStyle = '#1A1A1A';
+  g.font = 'bold 13px Arial'; g.textAlign = 'center';
+  g.fillText('kg/cm²', cx, cy + 36);
+  g.font = 'bold 11px Arial'; g.fillText('TEST', cx, cy + 52);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  return tex;
 }
 
 /* ───────────── 기계실 스테인리스 압력용기 (2:1 타원형 경판) ───────────── */
@@ -898,7 +1025,7 @@ export function buildLineMarkers(layers) {
   geo.computeVertexNormals();
   const b = new Batch(geo, mat);
   const qTop = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
-  for (const x of [-30, -20, -12.5, -4.8, 5, 13]) {
+  for (const x of [-33, -20, -12.5, -4.8, 5, 13]) {
     if (x > M.x0 + 1 && x < M.x1 - 1) b.trs([x, M.y + M.r, M.z], qTop, [1, 1, 1], '#ffffff');
   }
   layers.add('mainPipe', b.build());
@@ -918,15 +1045,20 @@ export function buildPump(layers) {
   for (let k = 0; k < 6; k++) box.box(px - 0.85 - k * 0.2, py, pz, 0.04, 0.82, 0.82, '#3D4A56');
   cyl.seg([px, ny, T.z + T.r], [px, ny, pz], 0.2, C.sus);
   cyl.seg([px, ny, pz], [px, py, pz], 0.2, C.sus);
-  cyl.seg([px + 0.42, py, pz], [L.riserX, py, pz], 0.2, C.sus);
-  cyl.seg([L.riserX, py, pz], [L.riserX, B.levels[6] + 2.0, pz], 0.2, C.sus);
+  // 토출~입상관은 별도 레이어: 순환 구간에서는 숨겨 글로우 튜브가 보이게
+  const loopMat = layers.material('loopPipe', { color: 0xffffff, emissive: 0x000000, roughness: 0.3, metalness: 0.88, envMapIntensity: 1.1, map: brushed.map, roughnessMap: brushed.rough });
+  const loopCyl = new Batch(GEO.cyl, loopMat), loopBall = new Batch(GEO.sphere, loopMat);
+  loopCyl.seg([px + 0.42, py, pz], [L.riserX, py, pz], 0.2, C.sus);
+  loopCyl.seg([L.riserX, py, pz], [L.riserX, B.levels[6] + 2.0, pz], 0.2, C.sus);
+  loopBall.sphere([L.riserX, py, pz], 0.22, C.sus);
   for (const y of B.levels.slice(1, 7)) box.box(L.riserX, y + 0.1, pz, 0.7, 0.12, 0.7, C.support);
   const ball = new Batch(GEO.sphere, mat);
-  ball.sphere([L.riserX, py, pz], 0.22, C.sus);
   ball.sphere([px, ny, pz], 0.22, C.sus);
   layers.add('tank', ball.build());
   layers.add('tank', cyl.build({ cast: true }));
   layers.add('tank', box.build({ cast: true }));
+  layers.add('loopPipe', loopCyl.build({ cast: true }));
+  layers.add('loopPipe', loopBall.build());
 }
 
 /* ───────────── 덕트 (갈바 / 코팅 PVDF / FM PVC) ───────────── */

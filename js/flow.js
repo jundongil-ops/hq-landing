@@ -47,7 +47,7 @@ export function buildFlowNetwork(scene, { mobile = false } = {}) {
   // 1) 탱크 → 펌프 → 공급 입상관 (최상층 밴드 높이까지)
   const py = 0.9, ny = (T.skirt ?? 1.1) + 0.25, topY = bandY(6);
   const sPts = [V(T.x, ny, T.z + T.r), V(T.x, ny, L.pumpZ), V(T.x, py, L.pumpZ), V(L.riserX, py, L.pumpZ), V(L.riserX, topY, L.pumpZ)];
-  add(sPts, 0, 0, 0, 0.15);
+  add(sPts, 0, 0, 0, 0.22);  // 입상관은 본관 굵기에 가깝게, 글로우가 잘 보이게
   const riserBase = (T.r - 0.2 - (L.pumpZ - T.z)) * -1 + (L.riserX - T.x); // 수평 길이(근사)
   const dAt = (y) => Math.abs(riserBase) + (y - py);
 
@@ -141,7 +141,7 @@ export function buildFlowNetwork(scene, { mobile = false } = {}) {
         float head = (1.0 - step(uMax - 0.5, uReveal)) * smoothstep(uReveal - 3.0, uReveal, vDist);
         float facing = abs(dot(vN, vV));
         vec3 base = mix(uSupply, uReturn, smoothstep(0.35, 0.75, vType));
-        vec3 col = base * (0.35 + 0.75 * dash + 0.8 * wave) + vec3(1.0) * (0.35 * pow(facing, 3.0) * dash + 1.2 * head);
+        vec3 col = base * (0.55 + 1.15 * dash + 1.05 * wave) + vec3(1.0) * (0.5 * pow(facing, 3.0) * dash + 1.35 * head);
         gl_FragColor = vec4(col * uOpacity, 1.0);
       }`,
   });
@@ -158,7 +158,7 @@ export function buildFlowNetwork(scene, { mobile = false } = {}) {
         float dash = smoothstep(0.0, 0.12, s) * smoothstep(0.75, 0.35, s);
         float head = (1.0 - step(uMax - 0.5, uReveal)) * smoothstep(uReveal - 4.0, uReveal, vDist);
         vec3 base = mix(uSupply, uReturn, smoothstep(0.35, 0.75, vType));
-        gl_FragColor = vec4(base * soft * (0.22 + 0.2 * dash + 0.6 * head) * uOpacity, 1.0);
+        gl_FragColor = vec4(base * soft * (0.38 + 0.35 * dash + 0.75 * head) * uOpacity, 1.0);
       }`,
   });
   const core = new THREE.Mesh(makeMerged(1, 8), coreMat);
@@ -179,9 +179,16 @@ export function buildFlowNetwork(scene, { mobile = false } = {}) {
   const N = Math.round(QUALITY.netParticles * (mobile ? 0.5 : 1));
   const seeds = [];
   for (let i = 0; i < N; i++) {
-    let r = Math.random() * totalLen, k = 0;
-    while (k < routes.length - 1 && r > routes[k].len) { r -= routes[k].len; k++; }
-    seeds.push({ k, off: Math.random(), v: 0.85 + Math.random() * 0.35 });
+    // 앞쪽 40% 파티클은 공급 입상관(경로 0)에 몰아 상승 구간이 반짝이게
+    let k, off;
+    if (i < N * 0.4 && routes[0]) {
+      k = 0; off = Math.random();
+    } else {
+      let r = Math.random() * totalLen; k = 0;
+      while (k < routes.length - 1 && r > routes[k].len) { r -= routes[k].len; k++; }
+      off = Math.random();
+    }
+    seeds.push({ k, off, v: 0.85 + Math.random() * 0.35 });
   }
   const pPos = new Float32Array(N * 3), pCol = new Float32Array(N * 3);
   const pGeo = new THREE.BufferGeometry();
@@ -191,7 +198,7 @@ export function buildFlowNetwork(scene, { mobile = false } = {}) {
   const gx = cv.getContext('2d'); const rg = gx.createRadialGradient(32, 32, 0, 32, 32, 32);
   rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(0.25, 'rgba(255,255,255,0.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
   gx.fillStyle = rg; gx.fillRect(0, 0, 64, 64);
-  const pMat = new THREE.PointsMaterial({ size: 1.0, map: new THREE.CanvasTexture(cv), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true, opacity: 0 });
+  const pMat = new THREE.PointsMaterial({ size: 1.45, map: new THREE.CanvasTexture(cv), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true, opacity: 0 });
   const points = new THREE.Points(pGeo, pMat);
   points.frustumCulled = false; points.visible = false; points.renderOrder = 13;
   scene.add(points);
