@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>HQ · HIGH-QUALITY — High-Quality of Hi-Tech, all partner all win-win</title>
+  <meta name="description" content="HQ(HIGH-QUALITY) — 하이테크 플랜트 철골·전기·소방·통신·HVAC·배관 시공 및 품질 검사 전문 기업." />
+  <meta name="theme-color" content="#5C88CF" />
+  <meta property="og:title" content="HQ · HIGH-QUALITY" />
+  <meta property="og:description" content="High-Quality of Hi-Tech, all partner all win-win" />
+  <meta property="og:image" content="assets/ci/법인CI.png" />
+  <link rel="icon" type="image/svg+xml" href="assets/ci/hq-emblem.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- three.js 는 vendor/ 에 로컬 포함(오프라인·CDN 장애 대비). CDN 사용 시 아래 주석 참고 -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.min.js"
+    }
+  }
+  </script>
+  <!-- CDN 으로 바꾸려면: "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" -->
+</head>
+<body>
+  <!-- 3D 캔버스 (고정 배경) -->
+  <canvas id="scene" aria-label="HQ 플랜트 3D 스크롤 스토리" role="img"></canvas>
+
+  <!-- 로딩 -->
+  <div id="loader" aria-hidden="true">
+    <img class="loader-emblem" src="assets/ci/hq-emblem.svg" alt="" />
+    <div class="loader-bar"><span></span></div>
+  </div>
+
+  <!-- 헤더 -->
+  <header id="header">
+    <a class="brand" href="#top" aria-label="HQ HIGH-QUALITY 홈">
+      <img class="brand-emblem" src="assets/ci/hq-emblem.svg" alt="HQ" width="66" height="33" />
+      <span class="brand-word"><b class="r">H</b>IGH-<b class="r">Q</b>UALITY</span>
+    </a>
+    <div class="hud">
+      <span class="hud-stage" id="hudStage">전체 조망</span>
+      <span class="hud-pct" id="hudPct">0%</span>
+    </div>
+    <nav class="controls" aria-label="시퀀스 제어">
+      <button id="btnMenu" class="ctl" aria-expanded="false" aria-controls="stageMenu" title="단계 바로가기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>단계</span>
+      </button>
+      <button id="btnAuto" class="ctl" aria-pressed="false" title="자동 재생 (A)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5l11 7-11 7z"/></svg><span>자동재생</span>
+      </button>
+      <button id="btnPause" class="ctl" aria-pressed="false" title="애니메이션 일시정지 (P)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><span>일시정지</span>
+      </button>
+      <a class="ctl ctl-cta" href="#contact">문의</a>
+    </nav>
+    <div class="progress" aria-hidden="true"><span id="progressFill"></span></div>
+  </header>
+
+  <!-- 단계 메뉴 -->
+  <div id="stageMenu" class="stage-menu" hidden></div>
+  <!-- 우측 단계 도트 -->
+  <nav id="dots" class="dots" aria-label="단계 바로가기"></nav>
+
+  <!-- 오버레이 레이어 -->
+  <div id="overlay">
+    <section class="hero" id="hero">
+      <p class="kicker"><b class="r">H</b>IGH-<b class="r">Q</b>UALITY · Hi-Tech Plant Construction</p>
+      <h1>하이테크 플랜트,<br/><em>품질</em>로 완성합니다.</h1>
+      <p class="lead">철골 · 전기 · 소방 · 통신 · HVAC · 배관<br/>시공부터 검사까지 하나의 품질 기준으로.</p>
+      <p class="scroll-hint"><span class="mouse"></span>스크롤하여 탐색</p>
+    </section>
+
+    <aside class="stage-card" id="stageCard" aria-live="polite">
+      <div class="sc-top"><span class="sc-num" id="scNum">01</span><span class="sc-group" id="scGroup">오프닝</span></div>
+      <h2 class="sc-title"><span id="scKo">전체 조망</span> <small id="scEn">Overview</small></h2>
+      <p class="sc-desc" id="scDesc"></p>
+      <div class="sc-bar"><span id="scBar"></span></div>
+    </aside>
+
+    <svg id="leaders" class="leaders" aria-hidden="true"></svg>
+    <div id="pins"></div>
+    <aside id="inspector" class="inspector" aria-live="polite" hidden></aside>
+
+    <section class="finale" id="finale" aria-hidden="true">
+      <div class="ci-card"><img data-ci="light" alt="HQ HIGH-QUALITY 법인 CI — High-Quality of Hi-Tech, all partner all win-win" /></div>
+      <div class="finale-cta">
+        <a class="btn btn-red" href="#about">회사 소개</a>
+        <a class="btn btn-ghost" href="#contact">프로젝트 문의</a>
+      </div>
+    </section>
+  </div>
+
+  <!-- 스크롤 트랙 (진행률 0~100%) -->
+  <div id="top"></div>
+  <div id="track" aria-hidden="true"></div>
+
+  <!-- ───────── 정적 콘텐츠: 회사 소개 / 문의 ───────── -->
+  <main id="content">
+    <section id="about" class="sec sec-about">
+      <div class="wrap">
+        <p class="eyebrow">ABOUT HQ</p>
+        <h2>High-Quality of Hi-Tech,<br/>all partner all win-win</h2>
+        <!-- TODO(수정): 아래 회사 소개 문구는 예시입니다. 실제 회사 소개로 교체하세요. -->
+        <p class="sec-lead">HQ(HIGH-QUALITY)는 반도체·디스플레이·2차전지 등 하이테크 산업 플랜트의 철골 및 MEP(기계·전기·배관) 시공과 품질 검사를 수행하는 전문 기업입니다. 설계 검토부터 시공, 검사, 시운전까지 모든 공정을 하나의 품질 기준으로 관리하여 파트너와 함께 성장합니다. <span class="todo">(예시 문구 — 수정 필요)</span></p>
+        <div class="cards">
+          <article class="card"><span class="num">01</span><h3>철골</h3><p>Structural Steel<br/>H형강 구조·데크·고장력 볼트</p></article>
+          <article class="card"><span class="num">02</span><h3>전기</h3><p>Electrical<br/>수배전반·케이블 트레이·접지</p></article>
+          <article class="card"><span class="num">03</span><h3>소방</h3><p>Fire Protection<br/>스프링클러·소화전·소방 펌프</p></article>
+          <article class="card"><span class="num">04</span><h3>통신</h3><p>Telecom / Instrumentation<br/>통신 랙·계장·CCTV</p></article>
+          <article class="card"><span class="num">05</span><h3>외조기</h3><p>MAU / HVAC<br/>외조기·덕트·공조 계통</p></article>
+          <article class="card"><span class="num">06</span><h3>배관</h3><p>Piping<br/>유틸리티·공정 배관·서포트</p></article>
+        </div>
+        <div class="process">
+          <div><b>설계 검토</b><span>Design Review</span></div>
+          <div><b>시공</b><span>Construction</span></div>
+          <div><b>검사</b><span>CWI · Torque · VT/NDT</span></div>
+          <div><b>시운전</b><span>Commissioning</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="sec sec-contact">
+      <div class="wrap">
+        <p class="eyebrow">CONTACT</p>
+        <h2>프로젝트를 함께 시작하세요</h2>
+        <p class="sec-lead">견적, 협력, 채용 문의 모두 환영합니다. 아래 메일로 연락 주시면 담당자가 빠르게 회신드립니다.</p>
+        <!-- TODO(수정): 아래 연락처는 모두 자리표시자(placeholder)입니다. 실제 정보로 교체하세요. -->
+        <div class="contact-grid">
+          <a class="contact-item" href="mailto:contact@example.com?subject=%5BHQ%20%EB%AC%B8%EC%9D%98%5D%20%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8%20%EB%AC%B8%EC%9D%98">
+            <span>이메일</span><b>contact@example.com</b><small class="todo">수정 필요</small></a>
+          <a class="contact-item" href="tel:+82-2-0000-0000"><span>대표 전화</span><b>02-0000-0000</b><small class="todo">수정 필요</small></a>
+          <div class="contact-item"><span>주소</span><b>서울특별시 ○○구 ○○로 00</b><small class="todo">수정 필요</small></div>
+        </div>
+        <a class="btn btn-red btn-lg" href="mailto:contact@example.com?subject=%5BHQ%20%EB%AC%B8%EC%9D%98%5D%20%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8%20%EB%AC%B8%EC%9D%98">메일로 문의하기</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="wrap">
+        <img data-ci="dark" class="footer-ci" alt="HQ HIGH-QUALITY" />
+        <p>© 2026 HQ (HIGH-QUALITY). All rights reserved. <span class="todo">사업자 정보 — 수정 필요</span></p>
+        <a href="#top" class="totop">↑ 처음으로</a>
+      </div>
+    </footer>
+  </main>
+
+  <noscript><p class="noscript">이 페이지의 3D 스토리는 JavaScript가 필요합니다.</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
