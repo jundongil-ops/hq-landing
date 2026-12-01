@@ -7,8 +7,8 @@
  *   - 후처리(bloom) 없이 가산 혼합 헤일로 튜브 + 포인트 스프라이트로 글로우 표현
  */
 import * as THREE from 'three';
-import { BUILDING as B, QUALITY } from './config.js?v=20261201b';
-import { dims } from './building.js?v=20261201b';
+import { BUILDING as B, QUALITY } from './config.js?v=20261201c';
+import { dims } from './building.js?v=20261201c';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 

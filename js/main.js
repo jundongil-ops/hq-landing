@@ -2,13 +2,14 @@
  * main.js — 렌더러/씬/루프, 스크롤 진행률 매핑, 레이어 가시성, 유체·탱크·순환 연출, 야간(X-ray) 무드, UX 제어
  */
 import * as THREE from 'three';
-import { BUILDING, STAGES, CAMERA_KEYS, QUALITY } from './config.js?v=20261201b';
-import { LayerSet, smooth, clamp01, setAOLevels } from './lib.js?v=20261201b';
-import { buildGround, buildStructure, buildArch } from './building.js?v=20261201b';
-import { buildElectrical, buildFire, buildControl, buildHVAC, buildPiping, buildDucts, buildUtilities, buildMainPipe, buildTank, buildFluid, buildCeiling, buildDCC, buildLineMarkers, buildPump } from './systems.js?v=20261201b';
-import { buildFlowNetwork } from './flow.js?v=20261201b';
-import { CameraRig } from './camera.js?v=20261201b';
-import { UI, loadCI, stageIndexAt } from './ui.js?v=20261201b';
+import { BUILDING, STAGES, CAMERA_KEYS, QUALITY } from './config.js?v=20261201c';
+import { LayerSet, smooth, clamp01, setAOLevels } from './lib.js?v=20261201c';
+import { buildGround, buildStructure, buildArch } from './building.js?v=20261201c';
+import { buildElectrical, buildFire, buildControl, buildHVAC, buildPiping, buildDucts, buildUtilities, buildMainPipe, buildTank, buildFluid, buildCeiling, buildDCC, buildLineMarkers, buildPump } from './systems.js?v=20261201c';
+import { buildFlowNetwork } from './flow.js?v=20261201c';
+import { buildLiveNetwork } from './live.js?v=20261201c';
+import { CameraRig } from './camera.js?v=20261201c';
+import { UI, loadCI, stageIndexAt } from './ui.js?v=20261201c';
 
 const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
 const isMobile = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
@@ -110,6 +111,7 @@ const tank = buildTank(layers);
 buildPump(layers);
 const fluid = buildFluid(layers);
 const net = buildFlowNetwork(scene, { mobile: !HIGH });
+const live = buildLiveNetwork(layers, scene, { mobile: !HIGH }); // 엔딩: 전 공종 가동
 const nightEl = document.getElementById('night');
 const VIS_KEYS = ['steel', 'electrical', 'fire', 'control', 'hvac', 'piping', 'duct', 'ceiling', 'dcc', 'upw', 'waste', 'pcw', 'bulk', 'sgas', 'chem', 'arch', 'mainPipe', 'fluid', 'net', 'tank', 'loopPipe'];
 const vis = Object.fromEntries(VIS_KEYS.map((k) => [k, 1]));
@@ -228,12 +230,16 @@ function frame() {
   let changing = false;
   const stage = STAGES[stageIndexAt(p)];
   const pulse = paused ? 0.06 : 0.05 + 0.04 * Math.sin(animTime * 3.2);
+  // 전 공종 가동 (입상관 상승 이후 풀백 ~ 엔딩): 모든 라인 흐름 + 장비 가동 글로우
+  const liveK = smooth(0.936, 0.952, p) * (1 - 0.35 * smooth(0.975, 1.0, p));
+  const LIVE_GLOW = { tank: 0.10, hvac: 0.08, dcc: 0.08, control: 0.07, electrical: 0.07 };
   for (const key of VIS_KEYS) {
     const t = target[key] ?? 1;
     const v = Math.abs(t - vis[key]) < 0.002 ? t : vis[key] + (t - vis[key]) * k;
     if (v !== vis[key]) changing = true;
     vis[key] = v;
-    const glow = stage.trade && stage.trade === key ? pulse : 0;
+    let glow = stage.trade && stage.trade === key ? pulse : 0;
+    if (liveK > 0.001 && LIVE_GLOW[key]) glow = Math.max(glow, liveK * LIVE_GLOW[key] * (0.75 + 0.25 * Math.sin(animTime * 2.4)));
     layers.set(key, v, glow);
   }
   // 그림자: 레이어 전환 중일 때만 갱신
@@ -248,6 +254,7 @@ function frame() {
   const recT = smooth(0.906, 0.952, p);
   const reveal = recT < 0.38 ? (recT / 0.38) * 0.16 : 0.16 + ((recT - 0.38) / 0.62) * 0.84;
   net.update(animTime, reveal, vis.net);
+  live.update(animTime, liveK);
   const arrive = smooth(0.872, 0.890, p) * (1 - smooth(0.906, 0.920, p));
   const loopPulse = smooth(0.908, 0.945, p) * (0.65 + 0.35 * Math.sin(animTime * 2.6));
   const glow = Math.max(arrive * (0.75 + 0.25 * Math.sin(animTime * 4)), loopPulse * 1.05);
@@ -287,5 +294,5 @@ window.__hq = {
   info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length }),
   go: (pp) => { scrollToProgress(pp, false); },
   get trackRange() { return trackRange; },
-  stages: STAGES, building: BUILDING, net,
+  stages: STAGES, building: BUILDING, net, live,
 };

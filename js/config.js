@@ -14,8 +14,8 @@ export const BRAND = {
   black: '#0B0B0C',
   white: '#FFFFFF',
   // CI 이미지 우선순위: 첫 번째로 로드에 성공한 파일을 사용합니다.
-  ciCandidates: ['assets/ci/hq-ci-transparent.png?v=20261201b', 'assets/ci/hq-ci-transparent.svg?v=20261201b', 'assets/ci/hq-ci.svg?v=20261201b'],
-  ciDarkCandidates: ['assets/ci/hq-ci-white.svg?v=20261201b'], // 어두운 배경(푸터)용 반전 CI
+  ciCandidates: ['assets/ci/hq-ci-transparent.png?v=20261201c', 'assets/ci/hq-ci-transparent.svg?v=20261201c', 'assets/ci/hq-ci.svg?v=20261201c'],
+  ciDarkCandidates: ['assets/ci/hq-ci-white.svg?v=20261201c'], // 어두운 배경(푸터)용 반전 CI
 };
 
 export const BUILDING = {
@@ -63,8 +63,8 @@ export const BUILDING = {
     susBright: '#D8DDE2',
     vessel: '#C9CED3',
     pump: '#8A929A',
-    piping: '#149C6A',           // 배관/CWS 본관 도장색 (녹색·틸)
-    mainPipe: '#149C6A',
+    piping: '#1E1F22',           // 배관/CWS 본관: 흑관 (탄소강 흑색 도장)
+    mainPipe: '#1E1F22',
     flange: '#C5CAD0',           // Line No.1 플랜지는 SUS
     bolt: '#4A4F55',
     gasket: '#151515',
@@ -99,7 +99,7 @@ export const BUILDING = {
 export const TRADE_COLORS = {
   steel: '#8B3A2B',
   fire: '#D7262E',
-  piping: '#149C6A',
+  piping: '#2A2C30',
   upw: '#7ED4E0',
   waste: '#E8EAED',
   pcw: '#1E6FB5',
@@ -125,7 +125,7 @@ const tradeVis = (t) => {
 };
 const INSPECT = { steel: 0.5, electrical: 0.14, fire: 0.14, control: 0.14, hvac: 0.14, piping: 0.5, duct: 0.14, ceiling: 0.1, dcc: 0.12, upw: 0.12, waste: 0.12, pcw: 0.14, bulk: 0.12, sgas: 0.1, chem: 0.12, arch: 0.12, mainPipe: 1, fluid: 0, net: 0, tank: 0.5, loopPipe: 0.5 };
 const XRAY = { steel: 0.14, electrical: 0.04, fire: 0.04, control: 0.04, hvac: 0.04, piping: 0.07, duct: 0.05, ceiling: 0.04, dcc: 0.05, upw: 0.05, waste: 0.05, pcw: 0.06, bulk: 0.05, sgas: 0.04, chem: 0.05, arch: 0.05, mainPipe: 0.22, fluid: 1, net: 0, tank: 0.55, loopPipe: 0.45 };
-const RECIRC = { steel: 0.28, electrical: 0.03, fire: 0.03, control: 0.03, hvac: 0.05, piping: 0.06, duct: 0.05, ceiling: 0.05, dcc: 0.08, upw: 0.05, waste: 0.04, pcw: 0.06, bulk: 0.05, sgas: 0.03, chem: 0.04, arch: 0.08, mainPipe: 0.12, fluid: 0, net: 1, tank: 0.85, loopPipe: 0.0 };
+const RECIRC = { steel: 0.28, electrical: 0.10, fire: 0.12, control: 0.10, hvac: 0.10, piping: 0.12, duct: 0.08, ceiling: 0.05, dcc: 0.10, upw: 0.08, waste: 0.08, pcw: 0.10, bulk: 0.08, sgas: 0.08, chem: 0.08, arch: 0.08, mainPipe: 0.12, fluid: 0, net: 1, tank: 0.85, loopPipe: 0.0 };
 
 export const STAGES = [
   { id: 'overview', group: '오프닝', start: 0.00, end: 0.03, ko: '전체 조망', en: 'Overview', card: false, vis: ALL,
@@ -258,8 +258,8 @@ export const CAMERA_KEYS = [
   { p: 0.833, pos: [-32.6, 2.17, 2.5], target: [-29.3, 2.08, 2.5], fov: 66 },
   // ── 벤트 기수압 테스트 (내부에서 게이지를 올려다봄 → 외부 확인)
   { p: 0.836, pos: [-30.9, 2.14, 2.5], target: [-29.0, 2.40, 2.5], fov: 60 },
-  { p: 0.841, pos: [-30.25, 2.16, 2.36], target: [-29.0, 2.62, 2.5], fov: 52 },
-  { p: 0.846, pos: [-30.7, 3.15, 1.45], target: [-29.0, 2.88, 2.5], fov: 46 },
+  { p: 0.841, pos: [-30.15, 2.20, 2.5], target: [-29.21, 2.59, 2.5], fov: 42 },
+  { p: 0.846, pos: [-30.7, 3.05, 1.6], target: [-29.2, 2.62, 2.5], fov: 46 },
   // ── 내부 주행 재개 → X-ray 유체 흐름
   { p: 0.852, pos: [-27.6, 2.17, 2.5], target: [-21.5, 2.03, 2.5], fov: 70 },
   { p: 0.860, pos: [-23.0, 2.17, 2.5], target: [-17.0, 2.03, 2.5], fov: 70 },

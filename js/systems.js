@@ -6,9 +6,9 @@
  *              [0.6,4.4] 배관 밴드 A / [5.6,9.4] 배관 밴드 B / [10.4,14.6] 외곽
  */
 import * as THREE from 'three';
-import { BUILDING as B, QUALITY } from './config.js?v=20261201b';
-import { Batch, GEO, pipeRun, addBands, makeBrushedSUS, makeSpangleMap } from './lib.js?v=20261201b';
-import { dims } from './building.js?v=20261201b';
+import { BUILDING as B, QUALITY } from './config.js?v=20261201c';
+import { Batch, GEO, pipeRun, addBands, makeBrushedSUS, makeSpangleMap } from './lib.js?v=20261201c';
+import { dims } from './building.js?v=20261201c';
 
 const C = B.colors;
 const P = C.pipes;
@@ -229,7 +229,7 @@ export function buildHVAC(layers) {
 export function buildPiping(layers) {
   const { xs, levels, roof, L } = dims();
   const x0 = -L / 2, x1 = L / 2;
-  const mat = layers.material('piping', { color: 0xffffff, emissive: 0x000000, roughness: 0.42, metalness: 0.4, envMapIntensity: 0.75 });
+  const mat = layers.material('piping', { color: 0xffffff, emissive: 0x000000, roughness: 0.5, metalness: 0.5, envMapIntensity: 0.95 });
   const pipes = new Batch(GEO.cyl, mat), joints = new Batch(GEO.sphere, mat), boxes = new Batch(GEO.box, mat);
   const wheels = new Batch(GEO.torus, mat), fl = new Batch(GEO.cyl, mat);
   const BODY = C.piping;
@@ -363,7 +363,7 @@ export function buildPiping(layers) {
 export function buildMainPipe(layers) {
   const M = B.mainPipe, r = M.r, y = M.y, zc = M.z;
   const T = B.tank;
-  const paint = layers.material('mainPipe', { color: C.mainPipe, side: THREE.DoubleSide, emissive: 0x000000, roughness: 0.4, metalness: 0.42, envMapIntensity: 0.8 });
+  const paint = layers.material('mainPipe', { color: C.mainPipe, side: THREE.DoubleSide, emissive: 0x000000, roughness: 0.5, metalness: 0.55, envMapIntensity: 1.0 });
   const steel = layers.material('mainPipe', { color: 0xffffff, emissive: 0x000000, roughness: 0.4, metalness: 0.4, envMapIntensity: 0.7 });
   const group = new THREE.Group();
   const toX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2);
@@ -487,12 +487,14 @@ export function buildMainPipe(layers) {
   group.add(dim.build());
   const idBands = new Batch(GEO.cyl, steel);
   for (const x of [M.x0 + 4, -22, -14, 4, 12]) {
-    if (x > M.x0 + 0.5 && x < M.x1 - 0.5) idBands.seg([x - 0.08, y, zc], [x + 0.08, y, zc], r * 1.08, '#0B5C3A');
+    if (x > M.x0 + 0.5 && x < M.x1 - 0.5) idBands.seg([x - 0.08, y, zc], [x + 0.08, y, zc], r * 1.08, '#3A3D42');
   }
   group.add(idBands.build());
   // ── 벤트 + 기수압 테스트 게이지 (본관 상부)
   const ventKit = buildVentStack(layers, group, { x: ventX, y, z: zc, r });
   layers.add('mainPipe', group);
+  // 게이지는 레이어 등록 후 추가 → 레이어 opacity/renderOrder 제어에서 제외(항상 불투명), 가시성은 그룹을 따름
+  if (ventGauge) group.add(ventGauge);
 
   return {
     anchors: {
@@ -504,18 +506,18 @@ export function buildMainPipe(layers) {
       shoe: new THREE.Vector3(B.supportX, padTop + 0.05, zc - 0.02),
       base: new THREE.Vector3(B.supportX, 0.04, zc - 0.21),
       vent: new THREE.Vector3(ventX, y + r + 0.22, zc),
-      gauge: new THREE.Vector3(ventX - 0.12, y + r + 0.42, zc),
+      gauge: new THREE.Vector3(ventX - 0.24, y + r + 0.49, zc),
       line1: [-12.5, -20, -4.8, 5, -33, 13].map((x) => new THREE.Vector3(x, y + r + 0.02, zc)),
     },
     updateVent: ventKit.update,
   };
 }
 
+let ventGauge = null;
 /** 본관 크라운 벤트 노즐 + 테스트 밸브 + 다이어그램 압력 게이지(바늘 애니메이션) */
 function buildVentStack(layers, group, { x, y, z, r }) {
   const sus = layers.material('mainPipe', { color: C.susBright, roughness: 0.18, metalness: 0.95, envMapIntensity: 1.2, emissive: 0x000000 });
   const body = layers.material('mainPipe', { color: '#3A4148', roughness: 0.45, metalness: 0.55, envMapIntensity: 0.6, emissive: 0x000000 });
-  const stemM = layers.material('mainPipe', { color: '#C5CAD0', roughness: 0.25, metalness: 0.85, envMapIntensity: 0.9, emissive: 0x000000 });
   const cyl = new Batch(GEO.cyl, sus), box = new Batch(GEO.box, body), ball = new Batch(GEO.sphere, body);
   const neckR = 0.072, neckH = 0.16;
   const ny0 = y + r - 0.01, ny1 = ny0 + neckH;
@@ -527,57 +529,61 @@ function buildVentStack(layers, group, { x, y, z, r }) {
   cyl.seg([x, vy - 0.07, z], [x, vy + 0.08, z], 0.038, '#C5CAD0');
   box.box(x, vy, z + 0.09, 0.028, 0.028, 0.08, '#C5CAD0');                 // 핸들 축
   box.box(x, vy, z + 0.15, 0.12, 0.018, 0.045, '#2E353D');                 // 레버
-  // 테스트 니플 (게이지 쪽으로 -X, 약간 아래를 향하게 읽히도록)
-  const gx = x - 0.13, gy = vy + 0.11, gz = z;
+  // 테스트 니플 (게이지 쪽으로 -X) — 게이지를 스템에서 띄워 명판이 정면 아래에 들어가도록
+  const GR = 0.12;                                   // 게이지 반경 (크롬 베젤 포함)
+  const gx = x - 0.24, gy = vy + 0.13, gz = z;
   cyl.seg([x, vy + 0.08, z], [x, gy, z], 0.016, C.sus);
-  cyl.seg([x, gy, z], [gx + 0.04, gy, z], 0.016, C.sus);
-  // 게이지 케이스
-  const faceM = layers.material('mainPipe', {
-    map: makeGaugeFace(), color: 0xffffff, roughness: 0.35, metalness: 0.1,
-    emissive: 0x222018, emissiveMap: makeGaugeFace(), emissiveIntensity: 0.55,
-  });
-  const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.028, 32), stemM);
-  const glass = new THREE.Mesh(new THREE.CircleGeometry(0.082, 32), faceM);
-  // 다이얼이 -X(진입 카메라)와 약간 아래를 향함
-  const gq = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.38, -Math.PI / 2, 0, 'YXZ'));
+  cyl.seg([x, gy, z], [gx + 0.03, gy, z], 0.016, C.sus);
+  // 게이지: 레이어 X-ray 디밍과 무관하게 항상 불투명·선명 (레이어 재질/메시 목록에 넣지 않음)
+  //  transparent:true + opacity 1 + depthWrite → 반투명 배관 벽 이후(renderOrder 20)에 그려져 벽에 가려 뿌옇게 되지 않음
+  const solidBasic = (o) => new THREE.MeshBasicMaterial({ transparent: true, opacity: 1, depthWrite: true, toneMapped: false, ...o });
+  const faceTex = makeGaugeFace();
+  const faceM = solidBasic({ map: faceTex });
+  const caseM = new THREE.MeshStandardMaterial({ color: '#D9DEE2', roughness: 0.18, metalness: 0.9, envMapIntensity: 1.3, emissive: '#5A6066', transparent: true, opacity: 1, depthWrite: true });
   const gRoot = new THREE.Group();
+  // 다이얼이 -X(진입 카메라)와 약간 아래를 향함
   gRoot.position.set(gx, gy, gz);
-  gRoot.quaternion.copy(gq);
-  bezel.rotation.x = Math.PI / 2;
-  glass.position.z = 0.016;
-  gRoot.add(bezel, glass);
-  // 바늘 (다이얼 로컬 +Z가 전면). 0 bar = -135°, 풀스케일 25 = +135°
-  const needle = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.062, 0.003), new THREE.MeshBasicMaterial({ color: 0xC2181A }));
-  needle.position.set(0, 0.018, 0.02);
-  needle.geometry.translate(0, 0.02, 0);
+  gRoot.quaternion.setFromEuler(new THREE.Euler(0.38, -Math.PI / 2, 0, 'YXZ'));
+  const caseMesh = new THREE.Mesh(new THREE.CylinderGeometry(GR * 1.01, GR * 1.01, 0.05, 48), caseM);
+  caseMesh.rotation.x = Math.PI / 2; caseMesh.position.z = -0.005;
+  const face = new THREE.Mesh(new THREE.CircleGeometry(GR, 64), faceM);
+  face.position.z = 0.0215;
+  // 굵은 빨간 바늘 (다이얼 로컬 +Z가 전면, +Y가 위)
+  const needleGeo = new THREE.BufferGeometry();
+  needleGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+    -0.0055, -0.018, 0, 0.0055, -0.018, 0, 0.0016, 0.088, 0,
+    -0.0055, -0.018, 0, 0.0016, 0.088, 0, -0.0016, 0.088, 0,
+  ], 3));
+  const needle = new THREE.Mesh(needleGeo, solidBasic({ color: 0xD0101A, side: THREE.DoubleSide }));
   const nPivot = new THREE.Group();
   nPivot.add(needle);
-  nPivot.position.z = 0.02;
-  gRoot.add(nPivot);
-  const hub = new THREE.Mesh(new THREE.CircleGeometry(0.008, 16), new THREE.MeshBasicMaterial({ color: 0x1A1A1A }));
-  hub.position.z = 0.022; gRoot.add(hub);
-  group.add(gRoot);
-  // 시험 태그
-  const tagCv = document.createElement('canvas'); tagCv.width = 256; tagCv.height = 96;
+  nPivot.position.z = 0.024;
+  const hub = new THREE.Mesh(new THREE.CircleGeometry(0.011, 24), solidBasic({ color: 0x111111 }));
+  hub.position.z = 0.026;
+  // 기수압 명판 — 게이지 정면 바로 아래, 같은 방향, 중앙 정렬
+  const tagCv = document.createElement('canvas'); tagCv.width = 1024; tagCv.height = 384;
   const tg = tagCv.getContext('2d');
-  tg.fillStyle = '#F5E6A8'; tg.fillRect(0, 0, 256, 96);
-  tg.strokeStyle = '#1A1A1A'; tg.lineWidth = 8; tg.strokeRect(4, 4, 248, 88);
-  tg.fillStyle = '#1A1A1A'; tg.textAlign = 'center'; tg.textBaseline = 'middle';
-  tg.font = 'bold 32px Arial'; tg.fillText('HYDRO TEST', 128, 34);
-  tg.font = 'bold 28px "Noto Sans KR", sans-serif'; tg.fillText('기수압  15 kg/cm²', 128, 68);
-  const tagTex = new THREE.CanvasTexture(tagCv); tagTex.colorSpace = THREE.SRGBColorSpace;
-  const tagMat = layers.material('mainPipe', { map: tagTex, color: 0xffffff, side: THREE.DoubleSide, transparent: true, depthWrite: false }, THREE.MeshBasicMaterial);
-  const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.105), tagMat);
-  tag.position.set(x + 0.04, gy - 0.04, z + 0.20);
-  tag.rotation.y = -0.2;
-  group.add(tag);
+  tg.fillStyle = '#F7DC4A'; tg.fillRect(0, 0, 1024, 384);
+  tg.strokeStyle = '#111'; tg.lineWidth = 22; tg.strokeRect(11, 11, 1002, 362);
+  tg.fillStyle = '#111'; tg.textAlign = 'center'; tg.textBaseline = 'middle';
+  tg.font = '900 124px Arial, sans-serif'; tg.fillText('HYDRO TEST', 512, 128);
+  tg.font = '900 112px "Noto Sans KR", sans-serif'; tg.fillText('기수압  15 kg/cm²', 512, 272);
+  const tagTex = new THREE.CanvasTexture(tagCv); tagTex.colorSpace = THREE.SRGBColorSpace; tagTex.anisotropy = 16;
+  const tagW = 0.24, tagH = tagW * 384 / 1024;
+  const tag = new THREE.Mesh(new THREE.PlaneGeometry(tagW, tagH), solidBasic({ map: tagTex }));
+  tag.position.set(0, -GR - 0.016 - tagH / 2, 0.012);
+  const tagBack = new THREE.Mesh(new THREE.BoxGeometry(tagW + 0.008, tagH + 0.008, 0.006), caseM);
+  tagBack.position.set(0, tag.position.y, 0.006);
+  gRoot.add(caseMesh, face, nPivot, hub, tagBack, tag);
+  gRoot.traverse((o) => { if (o.isMesh) o.renderOrder = 20; });
+  ventGauge = gRoot;
 
   group.add(cyl.build({ cast: true }));
   group.add(box.build({ cast: true }));
   group.add(ball.build({ cast: true }));
 
-  const ZERO = (-135 * Math.PI) / 180;
-  const SWEEP = (270 * Math.PI) / 180; // 0→25 kg/cm²
+  const ZERO = (135 * Math.PI) / 180;    // 0 kg/cm² = 왼쪽 아래
+  const SWEEP = (-270 * Math.PI) / 180;  // 시계방향 0→25 kg/cm²
   const TEST = 15 / 25;                // 시험 압력
   let shown = 0;
   return {
@@ -595,33 +601,43 @@ function buildVentStack(layers, group, { x, y, z, r }) {
 }
 
 function makeGaugeFace() {
-  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  // 1024px 고해상 다이얼: 크롬 SUS 베젤 + 흰색 불투명 면 + 굵은 검정 눈금/숫자 + 15 kg/cm² 빨간 밴드
+  const N = 1024, cx = N / 2, cy = N / 2;
+  const cv = document.createElement('canvas'); cv.width = cv.height = N;
   const g = cv.getContext('2d');
-  g.fillStyle = '#F4F1E6'; g.beginPath(); g.arc(128, 128, 126, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = '#2A2A2A'; g.lineWidth = 6; g.beginPath(); g.arc(128, 128, 118, 0, Math.PI * 2); g.stroke();
-  // 눈금: -135° ~ +135° (캔버스: 0°가 +X, 시계방향). 바늘 0은 위 기준이 아니라 왼쪽 아래.
-  // 다이얼 로컬: +Y가 위, 0 bar는 왼쪽 아래. 각도는 위(12시)=0에서 시계 반대가 -z rot과 맞으려면
-  // 캔버스는 y-down. 12시가 -Y픽셀. 0 bar at 225° screen (왼쪽 아래), 25 at -45° (오른쪽 아래).
-  const cx = 128, cy = 128;
-  for (let i = 0; i <= 25; i++) {
-    const t = i / 25;
-    const ang = Math.PI * 0.75 + t * (Math.PI * 1.5); // 135° to 135°+270°
-    const ca = Math.cos(ang), sa = Math.sin(ang);
-    const r0 = i % 5 === 0 ? 72 : 82, r1 = 108;
-    g.strokeStyle = i === 15 ? '#C2181A' : '#1A1A1A';
-    g.lineWidth = i % 5 === 0 ? 4 : 2;
+  const bez = g.createLinearGradient(0, 0, N, N);
+  bez.addColorStop(0, '#FFFFFF'); bez.addColorStop(0.28, '#B9C0C6'); bez.addColorStop(0.5, '#F2F4F6');
+  bez.addColorStop(0.72, '#8E969D'); bez.addColorStop(1, '#E6E9EC');
+  g.fillStyle = bez; g.beginPath(); g.arc(cx, cy, 511, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#5E666D'; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, 508, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = '#6B737A'; g.lineWidth = 5; g.beginPath(); g.arc(cx, cy, 448, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(cx, cy, 444, 0, Math.PI * 2); g.fill();
+  // 캔버스는 y-down. 0 = 135°(왼쪽 아래) → 시계방향 270° → 25 = 45°(오른쪽 아래)
+  const angOf = (v) => Math.PI * 0.75 + (v / 25) * Math.PI * 1.5;
+  // 15 kg/cm² 시험압 빨간 밴드
+  g.strokeStyle = '#D0101A'; g.lineWidth = 30;
+  g.beginPath(); g.arc(cx, cy, 398, angOf(14.6), angOf(15.4)); g.stroke();
+  // 외곽 스케일 아크
+  g.strokeStyle = '#111'; g.lineWidth = 6;
+  g.beginPath(); g.arc(cx, cy, 418, angOf(0), angOf(25)); g.stroke();
+  for (let i = 0; i <= 50; i++) {
+    const v = i / 2, ang = angOf(v), ca = Math.cos(ang), sa = Math.sin(ang);
+    const major = i % 10 === 0, mid = i % 2 === 0;
+    const r0 = major ? 340 : mid ? 372 : 390, r1 = 418;
+    g.strokeStyle = v === 15 ? '#D0101A' : '#111';
+    g.lineWidth = major ? 16 : mid ? 8 : 5;
     g.beginPath(); g.moveTo(cx + ca * r0, cy + sa * r0); g.lineTo(cx + ca * r1, cy + sa * r1); g.stroke();
-    if (i % 5 === 0) {
-      g.fillStyle = i === 15 ? '#C2181A' : '#1A1A1A';
-      g.font = 'bold 18px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(String(i), cx + ca * 58, cy + sa * 58);
+    if (major) {
+      g.fillStyle = v === 15 ? '#D0101A' : '#111';
+      g.font = '900 96px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(String(v), cx + ca * 262, cy + sa * 262 + 4);
     }
   }
-  g.fillStyle = '#1A1A1A';
-  g.font = 'bold 13px Arial'; g.textAlign = 'center';
-  g.fillText('kg/cm²', cx, cy + 36);
-  g.font = 'bold 11px Arial'; g.fillText('TEST', cx, cy + 52);
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '900 78px Arial, Helvetica, sans-serif'; g.fillText('kg/cm²', cx, cy + 200);
+  g.font = 'bold 46px Arial, Helvetica, sans-serif'; g.fillText('HYDRO TEST', cx, cy + 286);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 16; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
   return tex;
 }
 
