@@ -8,9 +8,9 @@ import { STAGES, BRAND } from './config.js';
 export const CALLOUTS = {
   flange: {
     anchor: 'flange',
-    kicker: 'INSPECTION 01 · FLANGE JOINT',
-    title: '플랜지 연결부 검사',
-    tag: 'FJ-CWS-0412 · DN600 (24") · ASME B16.5/B16.47 Class 150 · WN',
+    kicker: 'LINE No.1 · INSPECTION 01 · FLANGE JOINT',
+    title: '1번 배관 · 플랜지 연결부 검사',
+    tag: 'Line No.1 (CWS) · FJ-01 · DN600 (24") · ASME B16.47 Class 150 · WN',
     rows: [
       { k: '면 형태 (Face Type)', v: 'RF — Raised Face', chips: [['FF', false], ['RF', true]] },
       { k: '가스켓 (Gasket)', v: 'EPDM 3t · Ring(IBC) Type — 적용 확인' },
@@ -24,9 +24,9 @@ export const CALLOUTS = {
   },
   weld: {
     anchor: 'weld',
-    kicker: 'INSPECTION 02 · WELD JOINT',
-    title: '용접부 육안검사 (VT)',
-    tag: 'W-CWS-0418 · ASME B31.3 Normal Fluid Service · GTAW+SMAW',
+    kicker: 'LINE No.1 · INSPECTION 02 · WELD JOINT',
+    title: '1번 배관 · 용접부 육안검사 (VT)',
+    tag: 'Line No.1 (CWS) · W-01 · ASME B31.3 Normal Fluid Service · GTAW+SMAW',
     rows: [
       { k: '균열 (Crack)', v: '없음 — 허용 안 됨 기준 충족' },
       { k: '융합 불량 / 용입 부족 (LOF / IP)', v: '없음' },
@@ -40,9 +40,9 @@ export const CALLOUTS = {
   },
   support: {
     anchor: 'support',
-    kicker: 'INSPECTION 03 · PIPE SUPPORT',
-    title: '배관 서포트 설치기준',
-    tag: 'PS-07 · T-Shoe + Lateral Guide · MSS SP-58 / ASME B31.1',
+    kicker: 'LINE No.1 · INSPECTION 03 · PIPE SUPPORT',
+    title: '1번 배관 · 서포트 설치기준',
+    tag: 'Line No.1 (CWS) · PS-07 · T-Shoe + Lateral Guide · MSS SP-58 / ASME B31.1',
     rows: [
       { k: '지지 간격 (Span)', v: '5.0 m  ≤  최대 허용 간격 (B31.1 Table 121.5 참고)' },
       { k: '서포트 형식 (Type)', v: '슈(Shoe) T형 용접 + 가이드(Guide)' },
@@ -88,7 +88,7 @@ export class UI {
       hero: this.$('hero'), card: this.$('stageCard'), num: this.$('scNum'), group: this.$('scGroup'),
       ko: this.$('scKo'), en: this.$('scEn'), desc: this.$('scDesc'),
       ins: this.$('inspector'), bar: this.$('scBar'), leaders: this.$('leaders'), pins: this.$('pins'), finale: this.$('finale'),
-      dots: this.$('dots'), menu: this.$('stageMenu'), btnMenu: this.$('btnMenu'),
+      dots: this.$('dots'), menu: this.$('stageMenu'), btnMenu: this.$('btnMenu'), lineTag: this.$('lineTag'),
     };
     this.stage = -1;
     this.callout = null;
@@ -177,6 +177,21 @@ export class UI {
       el.card.classList.toggle('with-ins', !!ck);
     }
     if (ck) this.drawLeaders(CALLOUTS[ck], camera, anchors, size);
+
+    // ── '1번 배관 / Line No.1' 플로팅 태그: 화면 중앙에 가장 가까운 배관 앵커에 부착
+    let best = null;
+    if (s.line1 && anchors.line1) {
+      let bd = 1e9;
+      for (const a of anchors.line1) {
+        const q = this.project(a, camera, size);
+        const nx = q.x / size.w - 0.5, ny = q.y / size.h - 0.5;
+        if (!q.ok || Math.abs(nx) > 0.42 || ny < -0.38 || ny > 0.3) continue;
+        const dd = nx * nx + ny * ny;
+        if (dd < bd) { bd = dd; best = q; }
+      }
+    }
+    el.lineTag.classList.toggle('show', !!best);
+    if (best) el.lineTag.style.transform = `translate(${best.x.toFixed(1)}px, ${best.y.toFixed(1)}px) translate(-50%, -100%)`;
   }
 
   project(v3, camera, size) {

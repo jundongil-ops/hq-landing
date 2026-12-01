@@ -1,11 +1,12 @@
 /**
- * main.js — 렌더러/씬/루프, 스크롤 진행률 매핑, 레이어 가시성, 유체·탱크 연출, UX 제어
+ * main.js — 렌더러/씬/루프, 스크롤 진행률 매핑, 레이어 가시성, 유체·탱크·순환 연출, 야간(X-ray) 무드, UX 제어
  */
 import * as THREE from 'three';
 import { BUILDING, STAGES, CAMERA_KEYS, QUALITY } from './config.js';
 import { LayerSet, smooth, clamp01, setAOLevels } from './lib.js';
 import { buildGround, buildStructure, buildArch } from './building.js';
-import { buildElectrical, buildFire, buildTelecom, buildHVAC, buildPiping, buildMainPipe, buildTank, buildWorkers, buildFluid } from './systems.js';
+import { buildElectrical, buildFire, buildControl, buildHVAC, buildPiping, buildMainPipe, buildTank, buildWorkers, buildFluid, buildCeiling, buildDCC, buildLineMarkers, buildPump } from './systems.js';
+import { buildFlowNetwork } from './flow.js';
 import { CameraRig } from './camera.js';
 import { UI, loadCI, stageIndexAt } from './ui.js';
 
@@ -53,11 +54,14 @@ if (HIGH) {
 }
 
 /* ───────── Lights: 반구광 + 방향광 1개 (그림자는 데스크톱만) ───────── */
-scene.add(new THREE.HemisphereLight(0xF2F6FF, 0x5F6874, HIGH ? 1.05 : 2.2));
+const hemi = new THREE.HemisphereLight(0xF2F6FF, 0x5F6874, HIGH ? 1.05 : 2.2);
+scene.add(hemi);
+const hemiBase = hemi.intensity;
 const sun = new THREE.DirectionalLight(0xFFF6EA, HIGH ? 2.6 : 1.7);
 sun.position.set(-52, 92, -40);
 sun.target.position.set(0, 0, 0);
 scene.add(sun, sun.target);
+const sunBase = sun.intensity;
 if (useShadows) {
   sun.castShadow = true;
   const sz = QUALITY.shadowMapSize;
@@ -70,21 +74,27 @@ if (useShadows) {
 const layers = new LayerSet(scene);
 layers.Std = HIGH ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial;
 setAOLevels(BUILDING.levels, QUALITY.aoStrength);
-buildGround(layers, renderer);
+const ground = buildGround(layers, renderer);
 buildStructure(layers);
 buildArch(layers);
 buildElectrical(layers);
 buildFire(layers);
-buildTelecom(layers);
+buildControl(layers);
 buildHVAC(layers);
 buildPiping(layers);
+buildCeiling(layers);
+buildDCC(layers);
 const { anchors } = buildMainPipe(layers);
+buildLineMarkers(layers);
 const tank = buildTank(layers);
+buildPump(layers);
 buildWorkers(layers);
 const fluid = buildFluid(layers);
-const VIS_KEYS = ['steel', 'electrical', 'fire', 'telecom', 'hvac', 'piping', 'arch', 'mainPipe', 'fluid', 'tank', 'workers'];
+const net = buildFlowNetwork(scene, { mobile: !HIGH });
+const nightEl = document.getElementById('night');
+const VIS_KEYS = ['steel', 'electrical', 'fire', 'control', 'hvac', 'piping', 'ceiling', 'dcc', 'arch', 'mainPipe', 'fluid', 'net', 'tank', 'workers'];
 const vis = Object.fromEntries(VIS_KEYS.map((k) => [k, 1]));
-vis.fluid = 0;
+vis.fluid = 0; vis.net = 0;
 
 const rig = new CameraRig(CAMERA_KEYS);
 
@@ -188,7 +198,7 @@ function frame() {
 
   // 레이어 가시성 (시간 기반 보간)
   const target = visTargets(p);
-  const k = mqReduce.matches ? 1 : 1 - Math.exp(-dt * QUALITY.visDamping);
+  const k = (mqReduce.matches || cap?.snap) ? 1 : 1 - Math.exp(-dt * QUALITY.visDamping); // cap.snap: 검수용 즉시 전환
   let changing = false;
   const stage = STAGES[stageIndexAt(p)];
   const pulse = paused ? 0.06 : 0.05 + 0.04 * Math.sin(animTime * 3.2);
@@ -203,13 +213,28 @@ function frame() {
   // 그림자: 레이어 전환 중일 때만 갱신
   if (useShadows && (changing || lastShadow < 0)) { renderer.shadowMap.needsUpdate = true; lastShadow = 1; }
 
-  // 유체: 배관 내부 진입(0.82~) → 기계실 탱크 도달(0.92)
-  const fill = 0.32 * smooth(0.822, 0.858, p) + 0.68 * smooth(0.862, 0.92, p);
+  // 유체: 1번 배관 내부 진입(0.79~) → 기계실 탱크 도달(0.868)
+  const fill = 0.32 * smooth(0.792, 0.826, p) + 0.68 * smooth(0.83, 0.868, p);
   fluid.update(animTime, fill, vis.fluid);
-  const level = 0.88 * smooth(0.912, 0.948, p);
-  const glow = smooth(0.912, 0.93, p) * (1 - smooth(0.955, 0.975, p)) * (0.75 + 0.25 * Math.sin(animTime * 4));
+  const level = 0.88 * smooth(0.862, 0.893, p);
+  // 순환: 탱크 → 펌프 → 입상관 → 헤더 → 분기 → 하강관 → 1번 배관 → 탱크 (리빌 후 연속 루프)
+  const reveal = smooth(0.9, 0.95, p);
+  net.update(animTime, reveal, vis.net);
+  const arrive = smooth(0.862, 0.88, p) * (1 - smooth(0.9, 0.915, p));
+  const loopPulse = smooth(0.905, 0.93, p) * (0.5 + 0.5 * Math.sin(animTime * 2.6));
+  const glow = Math.max(arrive * (0.75 + 0.25 * Math.sin(animTime * 4)), loopPulse * 0.85);
   tank.setFill(level, glow);
   tank.shellMat.emissive.setRGB(0.05, 0.25, 0.4).multiplyScalar(glow);
+  // 야간(X-ray) 무드: 하늘 → 딥 네이비, 지면·조명 디밍
+  const night = smooth(0.874, 0.912, p);
+  if (Math.abs(night - (nightEl._v ?? -1)) > 1e-3) {
+    nightEl._v = night;
+    nightEl.style.opacity = night.toFixed(3);
+    ground.material.color.setScalar(1 - 0.84 * night);
+    hemi.intensity = hemiBase * (1 - 0.5 * night);
+    sun.intensity = sunBase * (1 - 0.6 * night);
+    document.body.classList.toggle('is-night', night > 0.5);
+  }
 
   document.body.classList.toggle('past', scrollY > trackRange + innerHeight * 0.3);
   renderer.render(scene, camera);
@@ -228,5 +253,5 @@ window.__hq = {
   info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length }),
   go: (pp) => { scrollToProgress(pp, false); },
   get trackRange() { return trackRange; },
-  stages: STAGES, building: BUILDING,
+  stages: STAGES, building: BUILDING, net,
 };

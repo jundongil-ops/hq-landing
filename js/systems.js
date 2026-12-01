@@ -1,5 +1,5 @@
 /**
- * systems.js — 공종별 설비 (전기·소방·통신·외조기/HVAC·배관), 검사용 메인 배관 디테일,
+ * systems.js — 공종별 설비 (전기·소방·제어·외조기/HVAC·배관·시스템실링·DCC), 검사용 메인 배관 디테일,
  *              기계실 탱크, 작업자, 유체 흐름(셰이더 튜브 + 인스턴스 파티클)
  * 반복 요소는 모두 Batch(InstancedMesh)로 묶어 드로우콜을 최소화합니다.
  * 좌표 구역(Z): [-14.6,-10.4] 외곽 / [-9.4,-5.6] 상부층 배관 밴드·하부층 통로 / [-4.4,-0.6] 공정 설비 /
@@ -113,12 +113,30 @@ export function buildFire(layers) {
   layers.add('fire', boxes.build({ cast: true }));
 }
 
-/* ───────────── 통신 / 계장 (Telecom / Instrumentation) ───────────── */
-export function buildTelecom(layers) {
+/* ───────────── 제어 (Control / Instrumentation) — 제어반·HMI·제어/통신 케이블 트레이·현장 계기 ───────────── */
+function hmiTexture() {
+  // HMI 화면 (공정 미믹 + 트렌드) — 캔버스 1장, 모든 화면 인스턴스가 공유
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#0B1A2A'; g.fillRect(0, 0, 256, 160);
+  g.fillStyle = '#12304A'; g.fillRect(0, 0, 256, 18);
+  g.fillStyle = '#7FDBFF'; g.font = 'bold 11px Arial'; g.fillText('HQ PLANT · CWS LOOP', 8, 13);
+  g.strokeStyle = '#39C6FF'; g.lineWidth = 3;
+  g.strokeRect(14, 34, 60, 46); g.beginPath(); g.moveTo(74, 57); g.lineTo(150, 57); g.lineTo(150, 100); g.lineTo(236, 100); g.stroke();
+  g.fillStyle = '#38E07B'; g.beginPath(); g.arc(150, 57, 8, 0, 7); g.fill();
+  g.strokeStyle = '#FFB23F'; g.lineWidth = 2; g.beginPath();
+  for (let i = 0; i <= 40; i++) { const x = 14 + i * 5.5, y = 140 - 14 * Math.sin(i * 0.45) - i * 0.4; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke();
+  g.fillStyle = '#38E07B'; g.fillRect(200, 26, 44, 14); g.fillStyle = '#0B1A2A'; g.font = 'bold 10px Arial'; g.fillText('AUTO', 208, 37);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export function buildControl(layers) {
   const { levels, roof, L, zs } = dims();
   const x0 = -L / 2, x1 = L / 2;
-  const mat = layers.material('telecom', { color: 0xffffff, emissive: 0x000000, roughness: 0.5, metalness: 0.25 });
-  const lights = layers.material('telecom', { color: 0xffffff }, THREE.MeshBasicMaterial);
+  const mat = layers.material('control', { color: 0xffffff, emissive: 0x000000, roughness: 0.5, metalness: 0.25 });
+  const lights = layers.material('control', { color: 0xffffff }, THREE.MeshBasicMaterial);
   const rails = new Batch(GEO.box, mat), rungs = new Batch(GEO.box, mat), boxes = new Batch(GEO.box, mat), cyl = new Batch(GEO.cylLo, mat), leds = new Batch(GEO.box, lights);
   for (const Lv of levels.slice(1, 6)) {
     ladderTray(rails, rungs, x0 + 1, x1 - 1, Lv - 1.0, 8.9, 0.4, C.telecom, 0.45);
@@ -152,15 +170,35 @@ export function buildTelecom(layers) {
     boxes.box(x + 0.35, Lv - 0.9, zs[0] + 0.3, 0.26, 0.14, 0.14, '#ECEFF1');
     boxes.box(x + 0.35, Lv - 0.8, zs[0] + 0.22, 0.05, 0.12, 0.05, '#90A4AE');
   }
+  // PLC/DDC 제어반 라인업 (2층, 통신 랙 옆) + HMI 화면 + 케이블 드롭
+  const screenMat = layers.material('control', { color: 0xffffff, map: hmiTexture() }, THREE.MeshBasicMaterial);
+  const screens = new Batch(GEO.box, screenMat);
+  for (let i = 0; i < 7; i++) {
+    const x = 0.9 + i * 0.86, z = -12.6;
+    boxes.box(x, y0 + 1.1, z, 0.82, 2.2, 0.6, '#D3D9DF');
+    boxes.box(x, y0 + 1.15, z + 0.305, 0.7, 1.9, 0.02, '#BCC4CC');
+    boxes.box(x, y0 + 2.26, z, 0.86, 0.1, 0.64, C.control);
+    boxes.box(x, y0 + 0.06, z, 0.86, 0.12, 0.64, C.control);
+    if (i % 2 === 0) screens.box(x, y0 + 1.55, z + 0.318, 0.5, 0.31, 0.012, '#ffffff');
+    for (let k = 0; k < 4; k++) leds.box(x - 0.24 + k * 0.08, y0 + 1.12, z + 0.32, 0.04, 0.04, 0.01, ['#38E07B', '#38E07B', '#FFD54A', '#29B6F6'][k]);
+    boxes.box(x, (y0 + 2.3 + levels[2] - 1.0) / 2, z + 0.15, 0.16, levels[2] - 1.0 - y0 - 2.3, 0.08, C.telecom);
+  }
+  // 운전 데스크 (HMI 콘솔)
+  boxes.box(3.5, y0 + 0.4, -10.4, 3.2, 0.8, 0.9, '#C9D0D7');
+  for (const dx of [-1, 0, 1]) {
+    boxes.box(3.5 + dx * 1.0, y0 + 1.15, -10.65, 0.86, 0.56, 0.05, '#1E2328');
+    screens.box(3.5 + dx * 1.0, y0 + 1.15, -10.62, 0.78, 0.48, 0.012, '#ffffff');
+  }
+  layers.add('control', screens.build());
   // 옥상 통신 마스트
   const mz = zs[zs.length - 1] + 2.4;
   cyl.seg([-28.5, roof + 3.2, mz], [-28.5, roof + 10, mz], 0.08, '#CFD8DC');
   cyl.member([-28.5, roof + 8.2, mz - 0.3], [-28.5, roof + 8.2, mz - 0.5], 0.45, 0.45, '#ECEFF1');
-  layers.add('telecom', rails.build({ cast: true }));
-  layers.add('telecom', rungs.build());
-  layers.add('telecom', boxes.build({ cast: true }));
-  layers.add('telecom', cyl.build());
-  layers.add('telecom', leds.build());
+  layers.add('control', rails.build({ cast: true }));
+  layers.add('control', rungs.build());
+  layers.add('control', boxes.build({ cast: true }));
+  layers.add('control', cyl.build());
+  layers.add('control', leds.build());
 }
 
 /* ───────────── 외조기 / HVAC ───────────── */
@@ -441,6 +479,7 @@ export function buildMainPipe(layers) {
       support: new THREE.Vector3(B.supportX, beamTop + 0.02, zc - 0.15),
       shoe: new THREE.Vector3(B.supportX, padTop + 0.05, zc - 0.02),
       base: new THREE.Vector3(B.supportX, 0.04, zc - 0.21),
+      line1: [-12.5, -20, -4.8, 5, -28, 13].map((x) => new THREE.Vector3(x, y + r + 0.02, zc)),
     },
   };
 }
@@ -550,19 +589,25 @@ export function buildFluid(layers) {
         gl_FragColor = vec4(col, uOpacity * clamp(0.5 + 0.3 * band + 0.4 * fres + head, 0.0, 1.0));
       }`,
   });
-  const tube = new THREE.Mesh(new THREE.TubeGeometry(path, 420, 0.17, 12, false), mat);
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(path, 420, 0.12, 14, false), mat);
   tube.renderOrder = 8; tube.frustumCulled = false; tube.visible = false;
   layers.scene.add(tube);
 
-  // 파티클 (InstancedMesh 1 드로우콜)
+  // 파티클 (Points + 가산 글로우 스프라이트, 1 드로우콜) — 배관 내부 근접 시에도 부드럽게 보이도록
   const N = QUALITY.fluidParticles;
-  const pMat = new THREE.MeshBasicMaterial({ color: '#D8F7FF', transparent: true, opacity: 0, depthWrite: false });
-  const parts = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 4), pMat, N);
-  parts.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const pcv = document.createElement('canvas'); pcv.width = pcv.height = 64;
+  const pg = pcv.getContext('2d'); const prg = pg.createRadialGradient(32, 32, 0, 32, 32, 32);
+  prg.addColorStop(0, 'rgba(255,255,255,1)'); prg.addColorStop(0.3, 'rgba(200,245,255,0.6)'); prg.addColorStop(1, 'rgba(120,220,255,0)');
+  pg.fillStyle = prg; pg.fillRect(0, 0, 64, 64);
+  const pMat = new THREE.PointsMaterial({ size: 0.07, map: new THREE.CanvasTexture(pcv), color: '#D8F7FF', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+  const pPos = new Float32Array(N * 3);
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3).setUsage(THREE.DynamicDrawUsage));
+  const parts = new THREE.Points(pGeo, pMat);
   parts.renderOrder = 9; parts.frustumCulled = false; parts.visible = false;
-  const seeds = Array.from({ length: N }, (_, i) => ({ u: i / N, a: Math.random() * Math.PI * 2, rr: Math.random() * 0.14, s: 0.018 + Math.random() * 0.026, v: 0.9 + Math.random() * 0.3 }));
+  const seeds = Array.from({ length: N }, (_, i) => ({ u: i / N, a: Math.random() * Math.PI * 2, rr: Math.random() * 0.1, v: 0.9 + Math.random() * 0.3 }));
   layers.scene.add(parts);
-  const m4 = new THREE.Matrix4(), pt = new THREE.Vector3(), tg = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+  const pt = new THREE.Vector3(), tg = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
 
   return {
     path, length,
@@ -576,15 +621,143 @@ export function buildFluid(layers) {
       for (let i = 0; i < N; i++) {
         const sd = seeds[i];
         const u = (sd.u + time * speed * sd.v) % 1;
-        if (u > fill) { m4.makeScale(0, 0, 0); parts.setMatrixAt(i, m4); continue; }
+        if (u > fill) { pPos[i * 3 + 1] = -9999; continue; }
         path.getPointAt(u, pt);
         path.getTangentAt(u, tg);
         side.crossVectors(tg, up).normalize();
         pt.addScaledVector(side, Math.cos(sd.a) * sd.rr).addScaledVector(up, Math.sin(sd.a) * sd.rr);
-        m4.compose(pt, q, sc.setScalar(sd.s));
-        parts.setMatrixAt(i, m4);
+        pPos[i * 3] = pt.x; pPos[i * 3 + 1] = pt.y; pPos[i * 3 + 2] = pt.z;
       }
-      parts.instanceMatrix.needsUpdate = true;
+      pGeo.attributes.position.needsUpdate = true;
     },
   };
+}
+
+/* ───────────── 시스템실링 (System Ceiling) — 최상층 클린룸 천장 그리드 + FFU ───────────── */
+export function buildCeiling(layers) {
+  const { levels } = dims();
+  const Z = B.cleanZone, m = 1.2;                 // 1200 모듈 그리드
+  const yc = levels[6] + 3.0;                      // 천장 높이 (최상층 바닥 + 3.0m)
+  const mat = layers.material('ceiling', { color: 0xffffff, emissive: 0x000000, roughness: 0.5, metalness: 0.3 });
+  // FFU 필터 면 텍스처 (타공 패턴 + 프레임) — 발광 느낌을 위해 인스턴스 컬러 > 1.0 사용
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#F4FAFF'; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = 'rgba(120,150,175,0.35)';
+  for (let yy = 6; yy < 60; yy += 4) for (let xx = 6; xx < 60; xx += 4) g.fillRect(xx, yy, 1.5, 1.5);
+  g.strokeStyle = 'rgba(90,110,130,0.7)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, 61, 61);
+  const ffuTex = new THREE.CanvasTexture(cv); ffuTex.colorSpace = THREE.SRGBColorSpace;
+  const glowMat = layers.material('ceiling', { color: 0xffffff, map: ffuTex }, THREE.MeshBasicMaterial);
+  const lineMat = layers.material('ceiling', { color: 0xffffff }, THREE.MeshBasicMaterial);
+  const FACE = new THREE.Color(1.25, 1.35, 1.45), LED = new THREE.Color(1.6, 1.6, 1.6);
+  const bars = new Batch(GEO.box, mat), bodies = new Batch(GEO.box, mat), panels = new Batch(GEO.box, mat), faces = new Batch(GEO.box, glowMat), leds = new Batch(GEO.box, lineMat);
+  const nx = Math.floor((Z.x1 - Z.x0) / m), nz = Math.floor((Z.z1 - Z.z0) / m);
+  const x0 = (Z.x0 + Z.x1) / 2 - (nx * m) / 2, z0 = (Z.z0 + Z.z1) / 2 - (nz * m) / 2;
+  for (let i = 0; i <= nx; i++) bars.box(x0 + i * m, yc, (Z.z0 + Z.z1) / 2, 0.05, 0.08, nz * m, C.ceilingGrid);
+  for (let j = 0; j <= nz; j++) bars.box((Z.x0 + Z.x1) / 2, yc, z0 + j * m, nx * m, 0.08, 0.05, C.ceilingGrid);
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const x = x0 + (i + 0.5) * m, z = z0 + (j + 0.5) * m;
+    const ffu = (j % 3 !== 1) && !(i % 6 === 5);   // FFU 커버리지 약 60% (블랭크 패널 열 = 조명/스프링클러 라인)
+    if (ffu) {
+      bodies.box(x, yc + 0.24, z, 1.1, 0.36, 1.1, C.ffu);
+      bodies.box(x, yc + 0.47, z, 0.42, 0.1, 0.42, '#9AA4AE');          // 팬 모터 커버
+      faces.box(x, yc - 0.03, z, 1.08, 0.02, 1.08, FACE);                // 필터 면 (발광)
+    } else {
+      panels.box(x, yc + 0.01, z, 1.12, 0.03, 1.12, C.ceilingPanel);
+      if (i % 2 === 0) leds.box(x, yc - 0.03, z, 1.0, 0.02, 0.12, LED);    // LED 라인 조명
+    }
+  }
+  // 행거 (전산볼트) — 4모듈마다
+  for (let i = 0; i <= nx; i += 4) for (let j = 0; j <= nz; j += 4) bars.box(x0 + i * m, (yc + levels[7] - 0.6) / 2, z0 + j * m, 0.03, levels[7] - 0.6 - yc, 0.03, '#8E979F');
+  layers.add('ceiling', bars.build());
+  layers.add('ceiling', bodies.build({ cast: true }));
+  layers.add('ceiling', panels.build());
+  layers.add('ceiling', faces.build());
+  layers.add('ceiling', leds.build());
+}
+
+/* ───────────── DCC (Dry Cooling Coil) — 천장 하부 리턴 구간 코일 뱅크 + 냉수 헤더 ───────────── */
+export function buildDCC(layers) {
+  const { levels } = dims();
+  const Z = B.cleanZone;
+  const yb = levels[6] + 0.35, h = 2.5, w = 2.3, gap = 0.18;
+  const mat = layers.material('dcc', { color: 0xffffff, emissive: 0x000000, roughness: 0.42, metalness: 0.55 });
+  const box = new Batch(GEO.box, mat), fins = new Batch(GEO.box, mat), cyl = new Batch(GEO.cylLo, mat), pipes = new Batch(GEO.cyl, mat), balls = new Batch(GEO.sphere, mat);
+  for (const side of [-1, 1]) {
+    const z = side * 12.7, face = -side;           // 코일 면이 건물 안쪽(클린룸)을 향함
+    const n = Math.floor((Z.x1 - Z.x0) / (w + gap));
+    for (let i = 0; i < n; i++) {
+      const x = Z.x0 + (w + gap) * (i + 0.5);
+      box.box(x, yb + h / 2, z, w, h, 0.42, C.dccFin);                         // 코일 블록
+      for (const s of [-1, 1]) box.box(x + s * (w / 2 - 0.04), yb + h / 2, z, 0.08, h + 0.04, 0.48, C.dccFrame); // 측판
+      box.box(x, yb + h + 0.03, z, w + 0.04, 0.08, 0.5, C.dccFrame);            // 상판
+      box.box(x, yb - 0.06, z + face * 0.05, w + 0.1, 0.12, 0.62, '#5E6973');   // 드레인 팬
+      for (let k = 1; k < 16; k++) fins.box(x - w / 2 + k * (w / 16), yb + h / 2, z + face * 0.215, 0.012, h - 0.12, 0.01, '#8C98A4'); // 핀 라인
+      for (let k = 0; k < 5; k++) cyl.member([x - w / 2 - 0.02, yb + 0.35 + k * 0.45, z - 0.12], [x - w / 2 - 0.02, yb + 0.35 + k * 0.45, z + 0.12], 0.05, 0.05, C.dccCoil); // U-벤드
+      // 헤더 연결 (공급: 하부 / 환수: 상부)
+      pipes.seg([x + w / 2 - 0.25, yb + 0.25, z - side * 0.3], [x + w / 2 - 0.25, yb + 0.25, z - side * 0.62], 0.045, B.colors.pipes.blue);
+      pipes.seg([x + w / 2 - 0.25, yb + h - 0.25, z - side * 0.3], [x + w / 2 - 0.25, yb + h - 0.25, z - side * 0.62], 0.045, B.colors.pipes.orange);
+    }
+    // 냉수 공급(청) / 환수(주황) 헤더
+    pipes.seg([Z.x0 - 0.6, yb + 0.25, z - side * 0.62], [Z.x1 + 0.6, yb + 0.25, z - side * 0.62], 0.11, B.colors.pipes.blue);
+    pipes.seg([Z.x0 - 0.6, yb + h - 0.25, z - side * 0.62], [Z.x1 + 0.6, yb + h - 0.25, z - side * 0.62], 0.11, B.colors.pipes.orange);
+    for (let x = Z.x0 + 1; x < Z.x1; x += 5) {
+      box.box(x, yb + 0.1, z - side * 0.62, 0.08, 0.2, 0.3, C.support);
+      box.box(x, yb + h + 0.35, z - side * 0.62, 0.05, 0.5, 0.05, C.support);
+    }
+    balls.sphere([Z.x1 + 0.6, yb + 0.25, z - side * 0.62], 0.12, B.colors.pipes.blue);
+    balls.sphere([Z.x1 + 0.6, yb + h - 0.25, z - side * 0.62], 0.12, B.colors.pipes.orange);
+  }
+  layers.add('dcc', box.build({ cast: true }));
+  layers.add('dcc', fins.build());
+  layers.add('dcc', cyl.build());
+  layers.add('dcc', pipes.build({ cast: true }));
+  layers.add('dcc', balls.build());
+}
+
+/* ───────────── 1번 배관 표식 (Pipe Marker) — 캔버스 텍스처 1장, 인스턴스 1 드로우콜 ───────────── */
+export function buildLineMarkers(layers) {
+  const M = B.mainPipe;
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 160;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#1F7A3A'; g.fillRect(0, 0, 1024, 160);
+  g.fillStyle = '#FFFFFF';
+  g.beginPath(); g.moveTo(24, 80); g.lineTo(92, 26); g.lineTo(92, 134); g.closePath(); g.fill(); // 유동 방향 화살표 (→ 기계실)
+  g.font = 'bold 74px Arial'; g.textBaseline = 'middle';
+  g.fillText('LINE No.1', 116, 84);
+  g.font = 'bold 54px "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  g.fillText('1번 배관 · CWS DN600', 520, 86);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const mat = layers.material('mainPipe', { color: 0xffffff, map: tex, side: THREE.FrontSide, opacity: 1 }, THREE.MeshBasicMaterial);
+  const geo = new THREE.PlaneGeometry(1, 1);
+  const b = new Batch(geo, mat);
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI); // -Z 를 향함
+  const qTop = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, Math.PI));
+  for (const x of [-30, -20, -12.5, -4.8, 5, 13]) {
+    b.trs([x, M.y, M.z - M.r - 0.004], q, [2.1, 0.33, 1], '#ffffff');
+    b.trs([x, M.y + M.r + 0.004, M.z], qTop, [2.1, 0.33, 1], '#ffffff');
+  }
+  layers.add('mainPipe', b.build());
+}
+
+/* ───────────── 순환 펌프 (기계실, 탱크 옆) ───────────── */
+export function buildPump(layers) {
+  const L = B.loop, T = B.tank;
+  const mat = layers.material('tank', { color: 0xffffff, emissive: 0x000000, roughness: 0.35, metalness: 0.45 });
+  const cyl = new Batch(GEO.cyl, mat), box = new Batch(GEO.box, mat);
+  const px = T.x, pz = L.pumpZ, py = 0.9;
+  box.box(px - 0.7, 0.15, pz, 3.0, 0.3, 1.2, '#6E757D');                              // 베이스
+  cyl.member([px - 0.42, py, pz], [px + 0.42, py, pz], 0.44, 0.44, '#1565C0');          // 펌프 케이싱
+  cyl.member([px - 0.46, py, pz], [px - 0.66, py, pz], 0.2, 0.2, '#90A4AE');            // 커플링
+  cyl.member([px - 0.7, py, pz], [px - 1.95, py, pz], 0.36, 0.36, '#2E3B47');           // 모터
+  for (let k = 0; k < 6; k++) box.box(px - 0.85 - k * 0.2, py, pz, 0.04, 0.82, 0.82, '#3D4A56'); // 모터 냉각핀
+  cyl.seg([px, py, T.z + T.r - 0.1], [px, py, pz - 0.3], 0.2, '#2E75B6');               // 흡입 (탱크 → 펌프)
+  cyl.seg([px + 0.42, py, pz], [L.riserX, py, pz], 0.2, '#2E75B6');                     // 토출 → 공급 입상관
+  cyl.seg([L.riserX, py, pz], [L.riserX, B.levels[6] + 2.0, pz], 0.2, '#2E75B6');       // 공급 입상관
+  for (const y of B.levels.slice(1, 7)) box.box(L.riserX, y + 0.1, pz, 0.7, 0.12, 0.7, C.support); // 층별 고정 서포트
+  const ball = new Batch(GEO.sphere, mat);
+  ball.sphere([L.riserX, py, pz], 0.22, '#2E75B6');
+  layers.add('tank', ball.build());
+  layers.add('tank', cyl.build({ cast: true }));
+  layers.add('tank', box.build({ cast: true }));
 }

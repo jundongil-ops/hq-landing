@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://jundongil-ops.github.io/hq-landing/sitemap.xml
