@@ -78,11 +78,10 @@ export function buildElectrical(layers) {
 export function buildFire(layers) {
   const { xs, zs, levels, roof, L } = dims();
   const x0 = -L / 2, x1 = L / 2;
-  const brushed = makeBrushedSUS([1, 6]);
-  const mat = layers.material('fire', { color: 0xffffff, emissive: 0x000000, roughness: 0.3, metalness: 0.9, envMapIntensity: 1.1, map: brushed.map, roughnessMap: brushed.rough });
+  const mat = layers.material('fire', { color: 0xffffff, emissive: 0x000000, roughness: 0.4, metalness: 0.35, envMapIntensity: 0.7 });
   const pipes = new Batch(GEO.cylLo, mat), heads = new Batch(GEO.cylLo, mat), boxes = new Batch(GEO.box, mat);
-  const SUSC = C.sus, stripe = C.fire;
-  const seg = (a, b, r) => { pipes.seg(a, b, r, SUSC); addBands(pipes, a, b, r, stripe, 8); };
+  const BODY = C.fire;
+  const seg = (a, b, r) => pipes.seg(a, b, r, BODY);
   const W = zs[zs.length - 1] - zs[0];
   for (const Lv of levels.slice(1)) {
     const y = Lv - 0.75;
@@ -103,7 +102,7 @@ export function buildFire(layers) {
   const fz = 12.5;
   boxes.box(12, 0.12, fz, 3.2, 0.24, 1.6, '#6E757D');
   for (const dx of [-0.8, 0.8]) {
-    pipes.member([12 + dx - 0.45, 0.65, fz], [12 + dx + 0.45, 0.65, fz], 0.32, 0.32, SUSC);
+    pipes.member([12 + dx - 0.45, 0.65, fz], [12 + dx + 0.45, 0.65, fz], 0.32, 0.32, BODY);
     seg([12 + dx, 0.65, fz], [12 + dx, 1.8, fz], 0.1);
   }
   seg([11.2, 1.8, fz], [12.8, 1.8, fz], 0.12);
@@ -230,11 +229,10 @@ export function buildHVAC(layers) {
 export function buildPiping(layers) {
   const { xs, levels, roof, L } = dims();
   const x0 = -L / 2, x1 = L / 2;
-  const brushed = makeBrushedSUS([2, 8]);
-  const mat = layers.material('piping', { color: 0xffffff, emissive: 0x000000, roughness: 0.3, metalness: 0.9, envMapIntensity: 1.15, map: brushed.map, roughnessMap: brushed.rough });
+  const mat = layers.material('piping', { color: 0xffffff, emissive: 0x000000, roughness: 0.42, metalness: 0.4, envMapIntensity: 0.75 });
   const pipes = new Batch(GEO.cyl, mat), joints = new Batch(GEO.sphere, mat), boxes = new Batch(GEO.box, mat);
   const wheels = new Batch(GEO.torus, mat), fl = new Batch(GEO.cyl, mat);
-  const SUSC = C.sus;
+  const BODY = C.piping;
   const tiers = levels.length - 2; // 중간층 수
   const zA = [0.85, 1.5, 2.15, 2.8, 3.45, 4.1];
   const zB = [5.85, 6.5, 7.15, 7.8, 8.45, 9.1];
@@ -242,19 +240,18 @@ export function buildPiping(layers) {
   const hx0 = x0 + 1.2, hx1 = x1 - 1.2;
   const valve = (p, axis, r, color = '#C62828') => {
     // 플랜지형 게이트 밸브: 바디 + 플랜지 2 + 스템 + 핸들휠
-    joints.trs(p, null, [r * 1.5, r * 1.5, r * 1.5], SUSC);
+    joints.trs(p, null, [r * 1.5, r * 1.5, r * 1.5], BODY);
     const d = r * 1.5;
     const a = axis === 'x' ? [1, 0, 0] : axis === 'z' ? [0, 0, 1] : [0, 1, 0];
     for (const s of [-1, 1]) fl.member([p[0] + a[0] * s * d, p[1] + a[1] * s * d, p[2] + a[2] * s * d], [p[0] + a[0] * s * (d + 0.05), p[1] + a[1] * s * (d + 0.05), p[2] + a[2] * s * (d + 0.05)], r * 1.65, r * 1.65, C.susBright);
     const up = axis === 'y' ? [0, 0, -1] : [0, 1, 0];
     const top = [p[0] + up[0] * (r * 1.5 + 0.35), p[1] + up[1] * (r * 1.5 + 0.35), p[2] + up[2] * (r * 1.5 + 0.35)];
-    pipes.seg(p, top, 0.025, SUSC);
+    pipes.seg(p, top, 0.025, BODY);
     if (axis !== 'y') wheels.trs(top, null, [r * 1.4 + 0.08, r * 1.4 + 0.08, r * 1.4 + 0.08], color);
     else wheels.trs(top, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2), [r + 0.12, r + 0.12, r + 0.12], color);
   };
   const header = (y, z, r, color, idx) => {
-    pipes.seg([hx0, y, z], [hx1, y, z], r, SUSC);
-    addBands(pipes, [hx0, y, z], [hx1, y, z], r, color, 8);
+    pipes.seg([hx0, y, z], [hx1, y, z], r, BODY);
     for (let x = hx0 + 6 + (idx % 3) * 2; x < hx1 - 2; x += 10) {
       for (const s of [-1, 1]) fl.member([x + s * 0.04, y, z], [x + s * 0.12, y, z], r * 1.55, r * 1.55, C.susBright);
     }
@@ -288,12 +285,12 @@ export function buildPiping(layers) {
       const z = zs[k], r = Math.min(0.2, RAD[(k + ti) % RAD.length]), c = PAL[(k + ti + (zs === zB ? 2 : 0)) % PAL.length];
       const end = j % 2 ? -1 : 1;
       const xa = end > 0 ? hx1 : hx0, xr = end > 0 ? x1 - 0.55 : x0 + 0.55;
-      pipeRun(pipes, joints, [[xa - end * 0.2, ya, z], [xr, ya, z], [xr, yb, z], [xa - end * 0.2, yb, z]], r, SUSC, pipes, c);
+      pipeRun(pipes, joints, [[xa - end * 0.2, ya, z], [xr, ya, z], [xr, yb, z], [xa - end * 0.2, yb, z]], r, BODY);
     });
   }
   // 중간 입상관 (밴드 A ↔ B 사이, 다층 관통)
   for (const x of [-27.6, -2.6, 28.4]) {
-    pipeRun(pipes, joints, [[x, bandY(1), zA[5]], [x, bandY(1) + 0.9, zA[5]], [x, bandY(1) + 0.9, 5.0 + 0.0], [x, bandY(4) + 0.9, 5.0], [x, bandY(4) + 0.9, zB[0]], [x, bandY(4), zB[0]]], 0.16, SUSC, pipes, P.purple);
+    pipeRun(pipes, joints, [[x, bandY(1), zA[5]], [x, bandY(1) + 0.9, zA[5]], [x, bandY(1) + 0.9, 5.0 + 0.0], [x, bandY(4) + 0.9, 5.0], [x, bandY(4) + 0.9, zB[0]], [x, bandY(4), zB[0]]], 0.16, BODY);
     valve([x, bandY(2) + 1.0, 5.0], 'y', 0.16, '#FFC000');
   }
   // 공정 설비 (중간층 데크) + 분기관
@@ -306,7 +303,7 @@ export function buildPiping(layers) {
       if (type === 0) {        // 수평 열교환기
         pipes.member([x - 1.6, Lv + 0.95, -2.5], [x + 1.6, Lv + 0.95, -2.5], 0.5, 0.5, '#B8C2CC');
         joints.trs([x - 1.6, Lv + 0.95, -2.5], null, [0.3, 0.5, 0.5], '#B8C2CC');
-        joints.trs([x + 1.6, Lv + 0.95, -2.5], null, [0.3, 0.5, 0.5], SUSC);
+        joints.trs([x + 1.6, Lv + 0.95, -2.5], null, [0.3, 0.5, 0.5], BODY);
         for (const s of [-1, 1]) boxes.box(x + s * 1.0, Lv + 0.25, -2.5, 0.2, 0.5, 0.9, C.support);
       } else if (type === 1) { // 수직 용기
         pipes.trs([x, Lv + 1.3, -2.5], null, [0.7, 2.1, 0.7], C.vessel);
@@ -316,12 +313,12 @@ export function buildPiping(layers) {
         boxes.box(x, Lv + 0.1, -2.5, 2.6, 0.2, 1.2, '#6E757D');
         for (const s of [-1, 1]) {
           pipes.member([x + s * 0.7 - 0.35, Lv + 0.5, -2.5], [x + s * 0.7 + 0.35, Lv + 0.5, -2.5], 0.26, 0.26, C.pump);
-          joints.sphere([x + s * 0.7 - 0.4, Lv + 0.5, -2.5], 0.2, SUSC);
+          joints.sphere([x + s * 0.7 - 0.4, Lv + 0.5, -2.5], 0.2, BODY);
         }
       }
       // 분기관: 밴드 A 헤더 → 하향 → 공정 설비 (밸브 포함)
       const bx = x + 1.8, k = (n + ti) % 3, z0 = zA[k], r = 0.09 + 0.02 * k, c = PAL[(k + ti) % PAL.length];
-      pipeRun(pipes, joints, [[bx, y, z0], [bx, Lv + 1.35, z0], [bx, Lv + 1.35, -1.9]], r, SUSC, pipes, c);
+      pipeRun(pipes, joints, [[bx, y, z0], [bx, Lv + 1.35, z0], [bx, Lv + 1.35, -1.9]], r, BODY);
       valve([bx, Lv + 1.35, -0.6], 'z', r, '#C62828');
     });
   }
@@ -330,10 +327,10 @@ export function buildPiping(layers) {
     const x = -31 + i * 4.2;
     boxes.box(x, 0.1, 7.5, 1.9, 0.2, 1.0, '#6E757D');
     pipes.member([x - 0.7, 0.55, 7.5], [x - 0.1, 0.55, 7.5], 0.33, 0.33, C.pump);
-    pipes.member([x, 0.55, 7.5], [x + 0.85, 0.55, 7.5], 0.27, 0.27, SUSC);
+    pipes.member([x, 0.55, 7.5], [x + 0.85, 0.55, 7.5], 0.27, 0.27, BODY);
     joints.sphere([x - 0.05, 0.55, 7.5], 0.12, '#90A4AE');
     const z = zB[i % 6], r = 0.14, c = PAL[(i + 3) % PAL.length];
-    pipeRun(pipes, joints, [[x - 0.4, 0.9, 7.5], [x - 0.4, 1.6, 7.5], [x - 0.4, 1.6, z], [x - 0.4, bandY(1), z]], r, SUSC, pipes, c);
+    pipeRun(pipes, joints, [[x - 0.4, 0.9, 7.5], [x - 0.4, 1.6, 7.5], [x - 0.4, 1.6, z], [x - 0.4, bandY(1), z]], r, BODY);
     valve([x - 0.4, 3.4, z], 'y', r, '#FFC000');
   }
   // 1층 SUS 저장 용기 4기 + 헤더
@@ -342,20 +339,18 @@ export function buildPiping(layers) {
     joints.trs([x, 2.8, -7.5], null, [0.8, 0.32, 0.8], C.vessel);
     joints.trs([x, 0.5, -7.5], null, [0.8, 0.32, 0.8], C.vessel);
     for (const [dx, dz] of [[0.5, 0.5], [-0.5, 0.5], [0.5, -0.5], [-0.5, -0.5]]) boxes.box(x + dx, 0.3, -7.5 + dz, 0.08, 0.6, 0.08, C.support);
-    pipes.seg([x, 3.05, -7.5], [x, 3.5, -7.5], 0.1, SUSC);
-    addBands(pipes, [x, 3.05, -7.5], [x, 3.5, -7.5], 0.1, P.orange, 2);
+    pipes.seg([x, 3.05, -7.5], [x, 3.5, -7.5], 0.1, BODY);
   }
-  pipeRun(pipes, joints, [[1.2, 3.5, -7.5], [11.5, 3.5, -7.5], [11.5, 3.5, zA[0]], [11.5, bandY(1), zA[0]]], 0.12, SUSC, pipes, P.orange);
+  pipeRun(pipes, joints, [[1.2, 3.5, -7.5], [11.5, 3.5, -7.5], [11.5, 3.5, zA[0]], [11.5, bandY(1), zA[0]]], 0.12, BODY);
   // 지붕 대구경 SUS 배관 + 식별 밴드 + 서포트 + 하향 라인
   for (const [z, r, c] of [[-9.5, 0.45, P.blue], [-10.7, 0.38, P.purple], [9.5, 0.45, P.blue], [10.7, 0.38, P.purple]]) {
-    pipes.seg([x0 + 0.5, roof + 0.95, z], [x1 - 0.5, roof + 0.95, z], r, SUSC);
-    addBands(pipes, [x0 + 0.5, roof + 0.95, z], [x1 - 0.5, roof + 0.95, z], r, c, 10);
+    pipes.seg([x0 + 0.5, roof + 0.95, z], [x1 - 0.5, roof + 0.95, z], r, BODY);
     for (let x = x0 + 8; x < x1 - 2; x += 15) for (const s of [-1, 1]) fl.member([x + s * 0.05, roof + 0.95, z], [x + s * 0.14, roof + 0.95, z], r * 1.45, r * 1.45, C.susBright);
   }
   for (let x = x0 + 2.5; x <= x1 - 2.5; x += 5) for (const z of [-10.1, 10.1]) boxes.box(x, roof + 0.3, z, 0.3, 0.6, 2.4, C.support);
-  pipeRun(pipes, joints, [[x1 - 0.5, roof + 0.95, -9.5], [x1 + 1.1, roof + 0.95, -9.5], [x1 + 1.1, levels[3] + 2, -9.5]], 0.45, SUSC, pipes, P.blue);
-  pipeRun(pipes, joints, [[x0 + 0.5, roof + 0.95, 10.7], [x0 - 1.1, roof + 0.95, 10.7], [x0 - 1.1, levels[2] + 2, 10.7]], 0.38, SUSC, pipes, P.purple);
-  pipeRun(pipes, joints, [[x1 - 0.5, roof + 0.95, 9.5], [x1 + 1.1, roof + 0.95, 9.5], [x1 + 1.1, bandY(6), 9.5], [x1 - 1.0, bandY(6), 9.5]], 0.3, SUSC, pipes, P.blue);
+  pipeRun(pipes, joints, [[x1 - 0.5, roof + 0.95, -9.5], [x1 + 1.1, roof + 0.95, -9.5], [x1 + 1.1, levels[3] + 2, -9.5]], 0.45, BODY);
+  pipeRun(pipes, joints, [[x0 + 0.5, roof + 0.95, 10.7], [x0 - 1.1, roof + 0.95, 10.7], [x0 - 1.1, levels[2] + 2, 10.7]], 0.38, BODY);
+  pipeRun(pipes, joints, [[x1 - 0.5, roof + 0.95, 9.5], [x1 + 1.1, roof + 0.95, 9.5], [x1 + 1.1, bandY(6), 9.5], [x1 - 1.0, bandY(6), 9.5]], 0.3, BODY);
 
   layers.add('piping', pipes.build({ cast: true }));
   layers.add('piping', joints.build());
@@ -368,9 +363,8 @@ export function buildPiping(layers) {
 export function buildMainPipe(layers) {
   const M = B.mainPipe, r = M.r, y = M.y, zc = M.z;
   const T = B.tank;
-  const brushed = makeBrushedSUS([1, 12]);
-  const paint = layers.material('mainPipe', { color: C.sus, side: THREE.DoubleSide, emissive: 0x000000, roughness: 0.28, metalness: 0.92, envMapIntensity: 1.2, map: brushed.map, roughnessMap: brushed.rough });
-  const steel = layers.material('mainPipe', { color: 0xffffff, emissive: 0x000000, roughness: 0.28, metalness: 0.9, envMapIntensity: 1.1 });
+  const paint = layers.material('mainPipe', { color: C.mainPipe, side: THREE.DoubleSide, emissive: 0x000000, roughness: 0.4, metalness: 0.42, envMapIntensity: 0.8 });
+  const steel = layers.material('mainPipe', { color: 0xffffff, emissive: 0x000000, roughness: 0.4, metalness: 0.4, envMapIntensity: 0.7 });
   const group = new THREE.Group();
   const toX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2);
   const cylX = (rt, rb, len, x, seg = 40, open = false, mat = paint) => {
@@ -485,7 +479,7 @@ export function buildMainPipe(layers) {
   group.add(dim.build());
   const idBands = new Batch(GEO.cyl, steel);
   for (const x of [M.x0 + 4, -22, -14, 4, 12]) {
-    if (x > M.x0 + 0.5 && x < M.x1 - 0.5) idBands.seg([x - 0.08, y, zc], [x + 0.08, y, zc], r * 1.08, P.blue);
+    if (x > M.x0 + 0.5 && x < M.x1 - 0.5) idBands.seg([x - 0.08, y, zc], [x + 0.08, y, zc], r * 1.08, '#0B5C3A');
   }
   group.add(idBands.build());
   layers.add('mainPipe', group);
@@ -1074,10 +1068,8 @@ export function buildDucts(layers) {
 const UTIL_KEYS = ['upw', 'waste', 'pcw', 'bulk', 'sgas', 'chem'];
 
 function utilPack(layers, key) {
-  const brushed = makeBrushedSUS([2, 6]);
   const mat = layers.material(key, {
-    color: 0xffffff, emissive: 0x000000, roughness: 0.3, metalness: 0.9,
-    envMapIntensity: 1.12, map: brushed.map, roughnessMap: brushed.rough,
+    color: 0xffffff, emissive: 0x000000, roughness: 0.42, metalness: 0.4, envMapIntensity: 0.75,
   });
   return { key, mat, cyl: new Batch(GEO.cylLo, mat), box: new Batch(GEO.box, mat) };
 }
@@ -1085,10 +1077,9 @@ function utilFinish(layers, pack) {
   layers.add(pack.key, pack.cyl.build({ cast: true }));
   layers.add(pack.key, pack.box.build({ cast: true }));
 }
-/** 본관 SUS + 식별 밴드 + (옵션) 이중관 재킷 슬리브 */
-function jacketed(cyl, a, b, r, stripe, jacket = false) {
-  cyl.seg(a, b, r, C.sus);
-  if (stripe) addBands(cyl, a, b, r, stripe, jacket ? 5.5 : 7);
+/** 본관 도장색 + (옵션) 이중관 재킷 슬리브(동일 계열, 약간 굵게) */
+function jacketed(cyl, a, b, r, color, jacket = false) {
+  cyl.seg(a, b, r, color);
   if (!jacket) return;
   const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
   const len = Math.hypot(dx, dy, dz);
@@ -1100,12 +1091,12 @@ function jacketed(cyl, a, b, r, stripe, jacket = false) {
     cyl.seg(
       [a[0] + dx * (t - hw), a[1] + dy * (t - hw), a[2] + dz * (t - hw)],
       [a[0] + dx * (t + hw), a[1] + dy * (t + hw), a[2] + dz * (t + hw)],
-      r * 1.55, C.susDark,
+      r * 1.55, color,
     );
   }
 }
-function runLine(cyl, pts, r, stripe, jacket = false) {
-  for (let i = 0; i < pts.length - 1; i++) jacketed(cyl, pts[i], pts[i + 1], r, stripe, jacket);
+function runLine(cyl, pts, r, color, jacket = false) {
+  for (let i = 0; i < pts.length - 1; i++) jacketed(cyl, pts[i], pts[i + 1], r, color, jacket);
 }
 
 export function buildUtilities(layers) {

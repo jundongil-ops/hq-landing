@@ -72,6 +72,14 @@ body{margin:0;font-family:var(--font);color:var(--ink);background:var(--paper);o
 .dots button.sep{margin-top:8px}
 .dots button.on{background:#0B0B0C;border-color:#0B0B0C;transform:scale(1.25)}
 .dots button.done{background:#c5c9ce;border-color:#0B0B0C}
+.dots button.trade{border-color:var(--trade);background:color-mix(in srgb, var(--trade) 28%, #fff)}
+.dots button.trade.on{background:var(--trade);border-color:var(--trade)}
+.dots button.trade.done{background:var(--trade);border-color:var(--trade);opacity:.85}
+.stage-menu button.trade b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--trade);margin-right:6px;vertical-align:middle;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+.stage-menu button.on.trade b::before{box-shadow:0 0 0 1px #fff}
+.stage-card.trade-tint{border-left-color:var(--trade)}
+.stage-card.trade-tint .sc-bar span{background:var(--trade);box-shadow:none}
+
 .dots button span{position:absolute;right:20px;top:50%;transform:translateY(-50%);white-space:nowrap;background:#000;color:#fff;font:600 12px var(--font);padding:4px 8px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .15s}
 .dots button:hover span,.dots button:focus-visible span{opacity:1}
 

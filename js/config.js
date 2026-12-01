@@ -57,25 +57,26 @@ export const BUILDING = {
     ductPvcFlange: '#6A7178',
     mau: '#F7F8F9',
     fan: '#4B525A',
-    pipes: { orange: '#ED7D31', blue: '#2E75B6', green: '#388E3C', yellow: '#FFC000', red: '#C62828', purple: '#7B3FA0' },
+    pipes: { orange: '#E56F1A', blue: '#1E6FB5', green: '#149C6A', yellow: '#F0C400', red: '#D7262E', purple: '#B03BC8' },
     sus: '#C9CED3',
     susDark: '#9AA1A8',
     susBright: '#D8DDE2',
     vessel: '#C9CED3',
     pump: '#8A929A',
-    mainPipe: '#C9CED3',
-    flange: '#C5CAD0',
+    piping: '#149C6A',           // 배관/CWS 본관 도장색 (녹색·틸)
+    mainPipe: '#149C6A',
+    flange: '#C5CAD0',           // Line No.1 플랜지는 SUS
     bolt: '#4A4F55',
     gasket: '#151515',
     weld: '#A7ADB3',
     support: '#7E858D',
-    tank: '#C9CED3',
-    upw: '#00B8D4',
-    waste: '#8D6E63',
-    pcw: '#1565C0',
-    bulkGas: '#F9A825',
-    sGas: '#7E57C2',
-    chemical: '#D81B60',
+    tank: '#C9CED3',             // 압력용기는 SUS 유지
+    upw: '#5EC8D8',              // 초순수 — 라이트 시안
+    waste: '#7D7A2E',            // 폐수 — 올리브
+    pcw: '#1E6FB5',              // PCW — 블루
+    bulkGas: '#F0C400',          // BULK GAS — 노랑
+    sGas: '#B03BC8',             // S-GAS — 마젠타/퍼플
+    chemical: '#E56F1A',         // 케미컬 — 오렌지
     fluid: '#3FD0FF',
     flowSupply: '#38D6FF',       // 순환: 공급(Supply)
     flowReturn: '#FFB23F',       // 순환: 환수(Return)
@@ -92,6 +93,19 @@ export const BUILDING = {
   loop: { riserX: 24.6, riserZ: -4.2, pumpZ: -4.2, downX: -34.0 },
   // 시스템실링(클린룸 천장) / DCC 설치 구역 (최상층, 서측 구역 — 수직 상승 카메라 경로와 분리)
   cleanZone: { x0: -33, x1: 8, z0: -11.5, z1: 11.5 },
+};
+
+/* 공종 식별색 (본관 도장 · 단계 UI 닷/라벨). 철골은 v1–v3 #8C929A 구조강, SUS 아님. */
+export const TRADE_COLORS = {
+  steel: '#8C929A',
+  fire: '#D7262E',
+  piping: '#149C6A',
+  upw: '#5EC8D8',
+  waste: '#7D7A2E',
+  pcw: '#1E6FB5',
+  bulk: '#F0C400',
+  sgas: '#B03BC8',
+  chem: '#E56F1A',
 };
 
 /* 레이어 가시성 프리셋 (0 = 숨김, 1 = 완전 표시). 값은 시간 기반으로 부드럽게 보간됩니다. */
@@ -126,9 +140,9 @@ export const STAGES = [
     desc: '1층 설비 통로로 진입 — SUS 배관과 펌프, 스테인리스 압력용기가 늘어선 공간.' },
 
   { id: 'piping', group: '공종', trade: 'piping', start: 0.16, end: 0.192, ko: '배관', en: 'Piping', vis: tradeVis('piping'),
-    desc: '6개 층 다단 SUS 배관 랙 · 입상관 · 분기관 · 밸브. 공종 색은 식별 밴드로 표시하며, 1층 1번 배관(Line No.1, 냉각수 DN600)이 주배관입니다.' },
+    desc: '6개 층 다단 배관 랙 · 입상관 · 분기관 · 밸브. 본관은 녹색(틸) 도장으로 다른 공종과 구분하며, 1층 1번 배관(Line No.1, 냉각수 CWS DN600)이 주배관입니다.' },
   { id: 'fire', group: '공종', trade: 'fire', start: 0.192, end: 0.224, ko: '소방', en: 'Fire Protection', vis: tradeVis('fire'),
-    desc: '층별 스프링클러 메인·가지배관과 헤드, 소화전 및 소방 입상관. 배관 본체는 SUS, 식별은 적색 밴드.' },
+    desc: '층별 스프링클러 메인·가지배관과 헤드, 소화전 및 소방 입상관. 배관 본체는 적색 도장입니다.' },
   { id: 'hvac', group: '공종', trade: 'hvac', start: 0.224, end: 0.256, ko: '외조기', en: 'Make-up Air Unit / HVAC', vis: tradeVis('hvac'),
     desc: '지붕 외조기(MAU) 28대 — 급기 계통의 시작점.' },
   { id: 'duct', group: '공종', trade: 'duct', start: 0.256, end: 0.288, ko: '덕트', en: 'Ductwork', vis: tradeVis('duct'),

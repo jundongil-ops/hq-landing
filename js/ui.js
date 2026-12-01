@@ -2,7 +2,7 @@
  * ui.js — HTML 오버레이: 진행률, 단계 카드/도트/메뉴, 인스펙터 콜아웃(3D 앵커 + 리더 라인), CI 로딩
  */
 import * as THREE from 'three';
-import { STAGES, BRAND } from './config.js';
+import { STAGES, BRAND, TRADE_COLORS } from './config.js';
 
 /* ───────── 검사 콜아웃 데이터 (토크·기준값은 예시이며 실제 설계 사양으로 교체) ───────── */
 export const CALLOUTS = {
@@ -159,12 +159,15 @@ export class UI {
       b.setAttribute('aria-label', `${i + 1}. ${s.ko} (${s.en})`);
       b.innerHTML = `<span>${String(i + 1).padStart(2, '0')} ${s.ko}</span>`;
       if (lastGroup && lastGroup !== s.group) b.classList.add('sep');
+      const tc = s.trade && TRADE_COLORS[s.trade];
+      if (tc) { b.classList.add('trade'); b.style.setProperty('--trade', tc); }
       b.addEventListener('click', () => this.onJump(i));
       dots.appendChild(b);
       if (lastGroup !== s.group) { const h = document.createElement('h4'); h.textContent = s.group; menu.appendChild(h); }
       const m = document.createElement('button');
       m.type = 'button';
       m.innerHTML = `<b>${String(i + 1).padStart(2, '0')}</b><span>${s.ko} <small>${s.en}</small></span>`;
+      if (tc) { m.classList.add('trade'); m.style.setProperty('--trade', tc); }
       m.addEventListener('click', () => { this.onJump(i); this.toggleMenu(false); });
       menu.appendChild(m);
       lastGroup = s.group;
@@ -213,6 +216,10 @@ export class UI {
       el.group.textContent = s.group;
       el.ko.textContent = s.ko; el.en.textContent = s.en; el.desc.textContent = s.desc;
       el.hudStage.textContent = `${s.ko} · ${s.en}`;
+      const tc = s.trade && TRADE_COLORS[s.trade];
+      el.card.classList.toggle('trade-tint', !!tc);
+      if (tc) el.card.style.setProperty('--trade', tc);
+      else el.card.style.removeProperty('--trade');
       el.card.classList.remove('swap'); void el.card.offsetWidth; el.card.classList.add('swap');
       [...el.dots.children].forEach((d, i) => { d.classList.toggle('on', i === si); d.classList.toggle('done', i < si); });
       [...el.menu.querySelectorAll('button')].forEach((d, i) => d.classList.toggle('on', i === si));
